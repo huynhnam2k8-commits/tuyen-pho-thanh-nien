@@ -75,7 +75,7 @@ const urls = new Map<string, { url: string; until: number }>();
 export async function photoUrl(bucket: Bucket, path: string): Promise<string> {
   const k = bucket + path, hit = urls.get(k);
   if (hit && hit.until > Date.now()) return hit.url;
-  const url = await (await backend()).photoUrl(bucket, path);
+  const url = await retrying(async () => (await backend()).photoUrl(bucket, path));
   urls.set(k, { url, until: Date.now() + 240e3 });
   return url;
 }

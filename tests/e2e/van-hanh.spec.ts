@@ -63,6 +63,7 @@ test('Duyệt đơn vị xin tài khoản, nhập CSV, thêm người BQL, khóa
 test('Đối soát sao kê rồi xác nhận cả loạt', async ({ browser, page }) => {
   fee = await device(browser, page); await login(fee, 'thuphi@mau.vn');
   await fee.goto('bql/minh-chung');
+  await expect(fee.getByText('Không mở được ảnh. Ảnh đã xóa theo hạn giữ, hoặc tài khoản này không được xem.')).toBeVisible();   // đơn mẫu không có tệp ảnh thật
   const t = Object.fromEntries((await sql(`select code, transfer_text from public.orders where status = 'submitted'`)).map((x) => [x.code, x.transfer_text]));
   await fee.getByRole('button', { name: 'Sao kê' }).click();
   await fee.getByLabel('Các dòng sao kê').fill(`25/12/2026 13:05:11\t+25.000\tMBVCB.123456.${t.D018}.CT tu 0123\n25/12/2026 13:06:00;25,000.00;${t.D019.replaceAll(' ', '')}\n25/12/2026 13:07:00\t+20.000\t${t.D017}\n25/12/2026 13:09:00\t+99.000\tTIEN NUOC`);

@@ -82,6 +82,7 @@ const TEXT: Record<string, (d: any) => string> = {
   NOT_CONFIGURED: () => 'Web chưa nối máy chủ. Người triển khai xem docs/HUONG_DAN_TRIEN_KHAI.md.',
   SESSION_EXPIRED: () => 'Phiên đăng nhập đã hết. Đăng nhập lại, đơn đang làm vẫn còn.',
   NOT_ALLOWED: () => 'Tài khoản này không làm được việc đó.',
+  PHOTO_GONE: () => 'Không mở được ảnh. Ảnh đã xóa theo hạn giữ, hoặc tài khoản này không được xem.',
   ORDER_NOT_FOUND: () => 'Không tìm thấy đơn này.',
   NETWORK: () => 'Mất kết nối, chưa lưu được. Web giữ nguyên phần bạn đang gõ.',
   BUSY: () => 'Đang đông, bạn thử lại sau vài giây nhé.',

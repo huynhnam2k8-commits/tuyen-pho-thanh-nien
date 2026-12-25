@@ -76,7 +76,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     },
     async photoUrl(bucket, path) {
       const [r, out] = await send('POST', `/storage/v1/object/sign/${inPath(bucket, path)}`, { expiresIn: 300 });
-      if (!r.ok) throw new AppError('NOT_ALLOWED');
+      if (!r.ok) throw r.status < 500 && ![401, 429].includes(r.status) ? new AppError('PHOTO_GONE') : toAppError(r.status, out);
       return `${url}/storage/v1${out.signedURL}`;
     },
     async removePhotos(files) {

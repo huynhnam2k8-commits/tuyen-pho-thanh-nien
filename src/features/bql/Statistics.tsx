@@ -33,7 +33,7 @@ export function Statistics() {
 const Tile = ({ name, value, sub }: { name: string; value: string; sub?: string }) => <Card className="p-3.5"><p className="text-sm text-ink-2">{name}</p><p className="text-title leading-tight font-extrabold">{value}</p>{sub && <p className="text-note text-ink-2">{sub}</p>}</Card>;
 /** Thanh ngang một màu, số ghi ngay cuối dòng nên không cần trục hay chú giải */
 function Bars({ rows, max }: { rows: { name: ReactNode; n: number; text: string }[]; max: number }) {
-  return <Card><table className="w-full text-sm"><tbody>{rows.map((r, i) => <tr key={i} title={r.text}><th scope="row" className="w-1/3 max-w-48 py-1.5 pr-3 text-left font-normal [overflow-wrap:anywhere]">{r.name}</th><td className="py-1.5"><span className="block h-3 min-w-0.5 rounded-r-[4px] bg-blue" style={{ width: `${max ? (r.n / max) * 100 : 0}%` }} /></td><td className="num w-px py-1.5 pl-3 text-right font-semibold whitespace-nowrap">{r.text}</td></tr>)}</tbody></table></Card>;
+  return <Card><table className="w-full text-sm"><tbody>{rows.map((r, i) => <tr key={i} title={r.text} className="big:flex big:flex-wrap"><th scope="row" className="w-1/3 max-w-48 py-1.5 pr-3 text-left font-normal [overflow-wrap:anywhere] big:max-w-none big:flex-1">{r.name}</th><td className="py-1.5 big:order-1 big:w-full"><span className="block h-3 min-w-0.5 rounded-r-[4px] bg-blue" style={{ width: `${max ? (r.n / max) * 100 : 0}%` }} /></td><td className="num w-px py-1.5 pl-3 text-right font-semibold whitespace-nowrap">{r.text}</td></tr>)}</tbody></table></Card>;
 }
 function Body({ d, admin }: { d: Stats; admin: boolean }) {
   const units = d.by_unit.slice(0, 15);

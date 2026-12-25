@@ -89,7 +89,7 @@ const TABS: [string, string, LucideIcon][] = [['/', 'Trang chủ', House], ['/da
 export function Tabs({ items, dots = {} }: { items: [string, string, LucideIcon][]; dots?: Record<string, boolean | number> }) {
   return (
     <nav aria-label="Mục chính" className="flex shrink-0 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
-      {items.map(([to, text, Icon]) => <NavLink key={to} to={to} end={to === '/' || to === '/bql'} className={({ isActive }) => `relative flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] leading-4 font-semibold tracking-tight ${isActive ? 'text-blue' : 'text-ink-2'}`}><Icon size={24} aria-hidden />{!!dots[to] && <span className="absolute top-1.5 left-1/2 ml-2 size-2.5 rounded-full bg-red"><span className="sr-only">có việc cần làm</span></span>}<span className="max-w-full truncate">{text}</span></NavLink>)}
+      {items.map(([to, text, Icon]) => <NavLink key={to} to={to} end={to === '/' || to === '/bql'} className={({ isActive }) => `relative flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.78rem,4.2vw)] leading-[1.28] font-semibold tracking-tight ${isActive ? 'text-blue' : 'text-ink-2'}`}><Icon size={24} aria-hidden />{!!dots[to] && <span className="absolute top-1.5 left-1/2 ml-2 size-2.5 rounded-full bg-red"><span className="sr-only">có việc cần làm</span></span>}<span className="max-w-full text-center">{text}</span></NavLink>)}
     </nav>
   );
 }

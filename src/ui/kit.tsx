@@ -43,7 +43,7 @@ export const Note = ({ tone = 'warn', icon: Icon = CircleAlert, children }: { to
   <div className={`flex gap-2.5 rounded-btn px-3.5 py-3 text-sm ${TONES[tone]}`}><Icon size={18} className="mt-0.5 shrink-0" aria-hidden /><div className="min-w-0 [&_a]:font-semibold [&_a]:underline">{children}</div></div>
 );
 export function Rows({ items }: { items: [ReactNode, ReactNode][] }) {
-  return <dl className="divide-y divide-line">{items.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-ink-2">{k}</dt><dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>;
+  return <dl className="divide-y divide-line">{items.map(([k, v], i) => <div key={i} className="flex flex-wrap justify-between gap-x-4 py-2"><dt className="text-ink-2">{k}</dt><dd className="min-w-0 flex-[1_1_8rem] text-right font-semibold [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>;
 }
 export function Chip({ on, tone, className = '', ...p }: ComponentProps<'button'> & { on?: boolean; tone?: 'morning' | 'afternoon' }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -195,17 +195,17 @@ export function Screen({ title, sub, back, right, footer, head, children, wide }
   const go = useNavigate();
   const width = wide ? 'max-w-[1400px]' : 'max-w-[1120px]', foot = useFoot(!!footer);
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col big:block big:overflow-y-auto">
       {head ?? (
         <header className="z-10 shrink-0 border-b border-line bg-card pt-[env(safe-area-inset-top)]">
-          <div className={`mx-auto flex min-h-14 items-center gap-1 px-2 ${width}`}>
+          <div className={`mx-auto flex min-h-14 flex-wrap items-center gap-x-1 px-2 ${width}`}>
             {back ? <IconButton icon={ChevronLeft} label="Quay lại" onClick={() => (back === true ? go(-1) : go(back))} /> : <span className="w-2" />}
-            <div className="min-w-0 flex-1 py-1.5"><h1 className={`truncate leading-tight font-semibold ${sub ? 'text-lg' : 'text-[20px]'}`}>{title}</h1>{sub && <p className="truncate text-note text-ink-2">{sub}</p>}</div>
+            <div className="min-w-0 flex-[1_1_8rem] py-1.5"><h1 className={`leading-tight font-semibold ${sub ? 'text-lg' : 'text-[1.25rem]'}`}>{title}</h1>{sub && <p className="text-note leading-tight text-ink-2">{sub}</p>}</div>
             {right}
           </div>
         </header>
       )}
-      <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
+      <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain big:overflow-visible"><div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
       {footer && <div ref={foot} className="shrink-0 border-t border-line bg-card"><div className={`mx-auto px-4 py-2.5 ${width}`}>{footer}</div></div>}
     </div>
   );

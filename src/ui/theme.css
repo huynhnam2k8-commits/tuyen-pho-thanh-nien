@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant big (@media (max-width: 19rem));   /* chữ phóng to trên điện thoại */
 
 /* Be Vietnam Pro, giấy phép OFL, chỉ hai bộ ký tự Latin và tiếng Việt. Đã bỏ phần hinting cho nhẹ một nửa và thêm bộ số đều bề ngang (tnum), vì bản gốc không có. */
 @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-display: swap; src: url("./fonts/bvp-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -66,13 +67,13 @@
   --color-mute: var(--mute); --color-mute-ink: var(--mute-ink);
   --color-cart-on: var(--cart-on); --color-cart-off: var(--cart-off);
   --font-sans: "Be Vietnam Pro", "Phông tạm A", "Phông tạm B", system-ui, sans-serif;
-  --text-*: initial;
-  --text-note: 13px;  --text-note--line-height: 1.4;
-  --text-sm: 14px;    --text-sm--line-height: 1.45;
-  --text-base: 16px;  --text-base--line-height: 1.5;
-  --text-lg: 18px;    --text-lg--line-height: 1.35;
-  --text-title: 24px; --text-title--line-height: 1.25;
-  --text-hero: 36px;  --text-hero--line-height: 1.2;
+  --text-*: initial;   /* rem: theo cỡ chữ người dùng đặt trong trình duyệt */
+  --text-note: 0.8125rem;  --text-note--line-height: 1.4;
+  --text-sm: 0.875rem;    --text-sm--line-height: 1.45;
+  --text-base: 1rem;  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;    --text-lg--line-height: 1.35;
+  --text-title: 1.5rem; --text-title--line-height: 1.25;
+  --text-hero: 2.25rem;  --text-hero--line-height: 1.2;
   --radius-btn: 14px;
   --radius-card: 16px;
   --radius-sheet: 24px;
@@ -81,7 +82,7 @@
 
 @layer base {
   html { height: 100%; -webkit-text-size-adjust: 100%; }
-  body { min-height: 100%; margin: 0; background: var(--sky); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100%; margin: 0; background: var(--sky); color: var(--ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
   #root { height: 100dvh; }
   h1, h2, h3 { text-wrap: balance; }
   button, a, label, summary { touch-action: manipulation; }
@@ -112,7 +113,7 @@
   .stall { grid-row: calc(var(--p) + 1); grid-column: 1; }
   .stall[data-side="B"] { grid-column: 3; }
 
-  @media (min-width: 1024px) {
+  @media (min-width: 64rem) {
     .street { grid-template-columns: auto repeat(3, minmax(0, 1fr)) auto; grid-template-rows: auto 76px auto; column-gap: 12px; row-gap: 6px; }
     .street-road { grid-row: 2; grid-column: 1 / -1; }
     .street-road::before { inset: calc(50% - 2px) 0; background: repeating-linear-gradient(90deg, var(--card) 0 16px, transparent 16px 30px); }
@@ -126,7 +127,7 @@
   dialog.sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: 88dvh; padding: 0; border: 0; background: var(--card); color: var(--ink); border-radius: 24px 24px 0 0; overflow: visible; }
   dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in 220ms var(--ease); }
   dialog.sheet::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); animation: fade-in 200ms; }
-  @media (min-width: 768px) { dialog.sheet { inset: 0; margin: auto; height: fit-content; border-radius: 24px; } }
+  @media (min-width: 48rem) { dialog.sheet { inset: 0; margin: auto; height: fit-content; border-radius: 24px; } }
 
   .roll-in { animation: roll-in 700ms var(--ease) both; }
   .bloom { animation: fade-in 220ms 620ms both; }
@@ -135,6 +136,17 @@
   @keyframes fade-in { from { opacity: 0; } }
   @keyframes pulse { to { opacity: 0.5; } }
   @keyframes roll-in { from { transform: translateX(-110vw); } }
+}
+
+/* Người mắt kém phóng chữ trong cài đặt máy (từ khoảng 130% trên điện thoại; rem ở đây theo cỡ chữ đó, xem biến thể big: ở đầu tệp).
+   Hàng ngang được xuống dòng, chữ dài hiện hết. Đặt một chỗ, ngoài @layer để thắng các lớp tiện ích. */
+@media (max-width: 19rem) {
+  :is(main, main ~ div, header, dialog) .flex:not(.flex-col, .overflow-x-auto, [aria-hidden]) { flex-wrap: wrap; }
+  :is(main, main ~ div, header, dialog) .flex:not(.flex-col) > .flex-1 { flex-basis: 5rem; min-width: 0; }
+  .truncate, .line-clamp-2 { display: block; overflow: visible; white-space: normal; -webkit-line-clamp: none; }
+  :is(main, dialog) :is(.grid-cols-2, .grid-cols-3) { grid-template-columns: minmax(0, 1fr); }
+  main * { overflow-wrap: anywhere; }
+  .street { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {

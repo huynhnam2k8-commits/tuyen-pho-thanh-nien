@@ -103,7 +103,7 @@ export async function createMockBackend(): Promise<Backend> {
       const [r] = await as(...mine(), (q) => q('select body from storage.objects where bucket_id = $1 and name = $2', [bucket, path]));
       const kind = path.match(/mau-(bien-lai|sach|xe)(_nho)?\.webp$/)?.[1];
       if (!r?.body && kind) return URL.createObjectURL(new Blob([sample(kind)], { type: 'image/svg+xml' }));
-      if (!r?.body) throw new AppError('NOT_ALLOWED');
+      if (!r?.body) throw new AppError('PHOTO_GONE');
       return URL.createObjectURL(new Blob([r.body as BlobPart]));
     },
     removePhotos: async (files) => { for (const f of files) await as(...mine(), (q) => q('delete from storage.objects where bucket_id = $1 and name = $2', [f.bucket, f.name])); },

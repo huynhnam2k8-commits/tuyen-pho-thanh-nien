@@ -65,3 +65,32 @@ export async function photo(p: Page, text: string) {
 export const stall = (p: Page, n: number) => p.locator(`.stall[data-cart="${n}"]`);
 export const phone = (p: Page) => p.viewportSize()!.width < 600;
 export const noSideScroll = async (p: Page) => expect(await p.evaluate(() => { const m = document.querySelector('main'); return Math.max(document.documentElement.scrollWidth - innerWidth, m ? m.scrollWidth - m.clientWidth : 0); }), 'cuộn ngang').toBeLessThanOrEqual(0);
+/** Đặt cỡ chữ gốc của trình duyệt lên gấp đôi, như người mắt kém tự chỉnh trong cài đặt */
+export const doubleText = async (p: Page) => (await p.context().newCDPSession(p)).send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+/** Chữ bị cắt, bị ép mỗi dòng một chữ cái, chồng lên nhau, nút lọt ra ngoài màn hình, hay nội dung bị khung trên dưới ép mất chỗ */
+export const lostText = (p: Page) => p.evaluate(() => {
+  const out: string[] = [], say = (k: string, t: string) => { const x = `${k}: ${t.trim().replace(/\s+/g, ' ').slice(0, 50)}`; if (!out.includes(x)) out.push(x); };
+  const main = document.querySelector('main')!, view = main.getBoundingClientRect();
+  if (getComputedStyle(main).overflowY === 'auto' && view.height < innerHeight * 0.35) say('khung ép nội dung', `còn ${Math.round(view.height)}/${innerHeight}px`);
+  const rolling = (e: Element | null) => { for (; e; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth && e !== main) return true; return false; };
+  const boxes: { r: DOMRect; t: string; e: Element }[] = [];
+  const walk = document.createTreeWalker(document.querySelector('#root')!, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const e = n.parentElement!, t = n.textContent!.trim();
+    if (!t || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('svg, .sr-only, [aria-hidden="true"], option')) continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    const rs = [...g.getClientRects()].filter((r) => r.width > 1), size = parseFloat(getComputedStyle(e).fontSize);
+    if (t.length > 7 && rs.length > 3 && Math.max(...rs.map((r) => r.width)) < size * 2.2) say('ép từng chữ cái', t);
+    for (let q: Element | null = e; q && q !== main; q = q.parentElement) { const c = getComputedStyle(q); if (c.overflowX !== 'visible' && !/auto|scroll/.test(c.overflowX + c.overflowY) && q.clientWidth > 1 && (q.scrollWidth > q.clientWidth + 2 || q.scrollHeight > q.clientHeight + 6)) { say('bị cắt', t); break; } }
+    if (!rolling(e)) for (const r of rs) if (r.right > innerWidth + 2 || r.left < -2) say('ra ngoài màn hình', t);
+    let box: Element | null = e; while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;   // chữ đang cuộn khuất thì không tính
+    const v = box?.getBoundingClientRect();
+    for (const r of rs) if (!v || (r.bottom > v.top && r.top < v.bottom)) boxes.push({ r, t, e });
+  }
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j]; if (a.e === b.e || main.contains(a.e) !== main.contains(b.e)) continue;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w > 4 && h > Math.min(a.r.height, b.r.height) * 0.45) say('chồng nhau', a.t.slice(0, 20) + ' / ' + b.t.slice(0, 20));
+  }
+  return out;
+});

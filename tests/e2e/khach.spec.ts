@@ -1,8 +1,8 @@
 // Khách, đường dẫn trên GitHub Pages, cỡ màn hình, trợ năng, mất mạng, nhúng khung.
 import { createServer } from 'node:http';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { clean, clock, device, login, loginAdmin, noSideScroll, reset, sql, stall, thu, watch } from './tro-giup.ts';
+import { type Browser, expect, test, type Page } from '@playwright/test';
+import { clean, clock, device, doubleText, login, loginAdmin, lostText, noSideScroll, reset, sql, stall, thu, watch } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await reset(); await clock('2026-12-25T13:20'); });
@@ -48,23 +48,42 @@ test('Mã dán trên xe và các trang mở thẳng trả mã 200; tải lại �
   await expect(page.getByText('D014').first()).toBeVisible();
 });
 
-test('Đúng ở mọi cỡ màn hình, không cuộn ngang; trợ năng của các màn chính', async ({ browser, page }) => {
-  test.setTimeout(240_000);
-  const u = await device(browser, page), b = await device(browser, page);
+/** Mọi màn chính của khách, đơn vị và quản trị, đã đăng nhập sẵn */
+async function everyScreen(browser: Browser, page: Page): Promise<[Page, string[]][]> {
+  const g = await device(browser, page), u = await device(browser, page), b = await device(browser, page);
   await login(u, 'SONGHAU');
+  await sql(`update auth.users set factor_secret = null, factor_ok = false where email = 'quantri@mau.vn'`);   // bài trước đã bật mã hai lớp
   await loginAdmin(b);
   const id = (await sql(`select id from public.orders where code = 'D014'`))[0].id, sale = (await sql(`select mau.b(78, '1@T6C') as id`))[0].id;
-  const screens: [Page, string[]][] = [[u, ['', 'dang-ky', 'don', `don/${id}`, 'don/yeu-cau', 'buoi-ban', `buoi-ban/${sale}`, 'them', 'them/thong-bao', 'them/don-vi', 'them/chap-hanh', 'them/mat-khau', 'noi-quy', 'quyen-rieng-tu']], [b, ['bql', 'bql/so-do', 'bql/minh-chung', 'bql/yeu-cau', 'bql/hoan-phi', 'bql/bao-cao', 'bql/truc', 'bql/truc?tab=vi-pham', 'bql/phan-cong', 'bql/xe', 'bql/nguoi-mua', 'bql/don-vi', 'bql/thong-bao', 'bql/thong-ke', 'bql/nhat-ky', 'bql/thiet-lap', 'bql/them']]];
-  const bad: string[] = [];
+  return [[g, ['', 'xe/3/', 'dang-nhap/', 'xin-mo-tai-khoan/', 'quy-trinh/']],
+    [u, ['', 'dang-ky', 'don', `don/${id}`, 'don/yeu-cau', 'buoi-ban', `buoi-ban/${sale}`, 'them', 'them/thong-bao', 'them/don-vi', 'them/chap-hanh', 'them/mat-khau', 'noi-quy', 'quyen-rieng-tu']],
+    [b, ['bql', 'bql/so-do', 'bql/minh-chung', 'bql/yeu-cau', 'bql/hoan-phi', 'bql/bao-cao', 'bql/truc', 'bql/truc?tab=vi-pham', 'bql/phan-cong', 'bql/xe', 'bql/nguoi-mua', 'bql/don-vi', 'bql/thong-bao', 'bql/thong-ke', 'bql/nhat-ky', 'bql/thiet-lap', 'bql/them']]];
+}
+const ready = (p: Page) => p.waitForFunction(() => document.querySelector('h1, h2') && !document.querySelector('[aria-busy="true"]'));
+
+test('Đúng ở mọi cỡ màn hình, không cuộn ngang; trợ năng của các màn chính', async ({ browser, page }) => {
+  test.setTimeout(240_000);
+  const bad: string[] = [], screens = await everyScreen(browser, page);
   for (const [p, list] of screens) for (const s of list) {
     await p.goto(s);
-    await p.waitForFunction(() => document.querySelector('h1, h2') && !document.querySelector('[aria-busy="true"]')).catch(() => bad.push(`${s}: tải mãi không xong`));
+    await ready(p).catch(() => bad.push(`${s}: tải mãi không xong`));
     for (const w of [360, 390, 768, 1024, 1440]) { await p.setViewportSize({ width: w, height: 844 }); await noSideScroll(p).catch(() => bad.push(`${s}: cuộn ngang ở ${w}px`)); }
     await p.setViewportSize(page.viewportSize()!);
     bad.push(...await axe(p, s));
   }
   expect(bad).toEqual([]);
-  for (const p of [u, b]) { clean(p); await p.context().close(); }
+  for (const [p] of screens) { clean(p); await p.context().close(); }
+});
+
+test('Phóng chữ 200%: không mất chữ, không chồng nhau, nút vẫn trong màn hình', async ({ browser, page }) => {
+  test.setTimeout(240_000);
+  const bad: string[] = [], screens = await everyScreen(browser, page);
+  for (const [p, list] of screens) {
+    await doubleText(p);
+    for (const s of list) { await p.goto(s); await ready(p).catch(() => bad.push(`${s}: tải mãi không xong`)); bad.push(...(await lostText(p)).map((x) => `/${s} ${x}`)); }
+    await p.context().close();
+  }
+  expect(bad).toEqual([]);
 });
 
 test('Mất mạng: còn khung và dữ liệu cũ, có thanh báo; có mạng lại thì chạy tiếp', async ({ page, context }) => {

@@ -75,7 +75,7 @@ export function Zoomable({ bucket, path, alt, className = '' }: { bucket: Bucket
   return (
     <div className={`relative overflow-hidden rounded-xl bg-mute ${className}`}>
       <div className="size-full touch-pan-x touch-pan-y overflow-auto [touch-action:pan-x_pan-y_pinch-zoom]">
-        {q.data ? <img src={q.data} alt={alt} style={{ transform: `rotate(${turn * 90}deg)`, width: `${zoom * 100}%`, height: `${zoom * 100}%`, maxWidth: 'none' }} className="object-contain transition-transform duration-200" /> : q.error ? <p className="p-4 text-center">{errorText(q.error)}</p> : <div className="skeleton size-full" />}
+        {q.data ? <img src={q.data} alt={alt} style={{ transform: `rotate(${turn * 90}deg)`, width: `${zoom * 100}%`, height: `${zoom * 100}%`, maxWidth: 'none' }} className="object-contain transition-transform duration-200" /> : q.error ? <div className="space-y-3 p-4 text-center"><p>{errorText(q.error)}</p><Button small look="plain" onClick={() => void q.refetch()}>Thử lại</Button></div> : <div className="skeleton size-full" />}
       </div>
       <div className="absolute right-2 bottom-2 flex gap-2">
         <button type="button" aria-label="Phóng to" onClick={() => setZoom((z) => (z >= 3 ? 1 : z + 1))} className="grid size-11 place-items-center rounded-full bg-card"><ZoomIn size={20} /></button>
