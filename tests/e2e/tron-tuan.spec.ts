@@ -230,7 +230,7 @@ test('8h00 thứ Bảy công bố; sau đó đổi chỗ phải qua Trưởng BQ
   await login(map, 'sodo@mau.vn'); await map.goto('bql/so-do');
   await map.getByRole('button', { name: /Tuần 79/ }).click();
   if (phone(map)) { await stall(map, 5).filter({ visible: true }).click(); await map.getByRole('button', { name: 'Chuyển tới' }).click(); await map.getByRole('button', { name: /T2 28\/12 chiều/ }).click(); await stall(map, 4).filter({ visible: true }).click(); }
-  else await map.locator('table button', { hasText: 'Tơ Sen' }).dragTo(map.getByRole('button', { name: 'Xe số 4, chiều Thứ Hai 28/12, trống' }));
+  else { await still(map); await map.locator('table button', { hasText: 'Tơ Sen' }).dragTo(map.getByRole('button', { name: 'Xe số 4, chiều Thứ Hai 28/12, trống' })); }
   await map.getByRole('button', { name: 'Gửi Trưởng BQL xác nhận' }).click();
   await expect(map.getByRole('dialog')).toBeHidden();
   const where = () => sql(`select b.cart_id as xe, s.part from public.bookings b join public.sessions s on s.id = b.session_id join public.units u on u.id = b.unit_id where u.code = 'TOSEN' and b.active and s.week_id = mau.w(79)`).then((r) => r[0]);

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { clean, clock, device, hideToasts, login, noSideScroll, PASSWORD, phone, reset, sql, totp } from './tro-giup.ts';
+import { clean, clock, device, hideToasts, login, noSideScroll, PASSWORD, phone, reset, sql, still, totp } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 let admin: Page, key = '';
@@ -191,6 +191,7 @@ test('Trước giờ mở: nhắc ngày lễ, đơn vị soạn sẵn mặt hàn
   await u.getByRole('button', { name: 'Tiếp tục đóng phí' }).click();
   // Đơn một buổi: mã QR 240px trở lên, số tiền, nội dung, xe và đơn vị nằm trọn trong một màn hình điện thoại
   const code = u.getByRole('img', { name: /Mã VietQR 25\.000đ/ });
+  await expect(code).toBeVisible(); await still(u);                      // đang trượt thì số đo lệch vài phần triệu px
   expect((await code.boundingBox())!.width).toBeGreaterThanOrEqual(240);
   if (phone(u)) for (const x of [u.getByText(/Còn 1\d:\d\d để gửi đơn/), code, u.getByText('TPT_LADUA_CHIEU_0101', { exact: true }), u.getByText('Đơn vị: Đội Bếp Lá Dừa')]) await expect(x).toBeInViewport({ ratio: 1 });
   clean(u); await u.context().close();
