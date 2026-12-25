@@ -8,7 +8,10 @@ test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await reset(); await clock('2026-12-25T13:20'); });
 
 /** Lỗi trợ năng theo WCAG 2.1 mức AA mà công cụ axe dò được */
-const axe = async (p: Page, where: string) => (await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => `${where}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 200)).join(' | ')}`);
+const axe = async (p: Page, where: string) => {
+  await still(p);   // chữ đang mờ dần hiện lên thì chưa đủ độ tương phản
+  return (await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => `${where}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 200)).join(' | ')}`);
+};
 
 test('Khách thấy hôm nay bán gì, không cần đăng nhập', async ({ page }) => {
   watch(page);
@@ -68,7 +71,6 @@ test('Đúng ở mọi cỡ màn hình, không cuộn ngang; trợ năng của c
     await still(p).catch(() => bad.push(`${s}: tải mãi không xong`));
     for (const w of [360, 390, 768, 1024, 1440]) { await p.setViewportSize({ width: w, height: 844 }); await noSideScroll(p).catch(() => bad.push(`${s}: cuộn ngang ở ${w}px`)); }
     await p.setViewportSize(page.viewportSize()!);
-    await still(p);   // đổi cỡ màn thì khối ẩn hiện lại, trượt vào lần nữa
     bad.push(...await axe(p, s));
   }
   expect(bad).toEqual([]);
