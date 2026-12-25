@@ -95,6 +95,8 @@ begin
   update public.settings set depot_place = 'cạnh nhà xe trung tâm', trash_place = 'nơi tập kết cuối đường', power_place = 'trụ điện số 2', contact_name = 'BQL mẫu', contact_phone = '0900 000 000', contact_zalo = 'Tuyến phố Thanh niên (mẫu)', contact_email = 'bql@mau.vn';
   insert into public.terms (name, starts_on, ends_on) values ('Học kỳ 1, 2026-2027', '2026-09-07', '2027-01-31');
   for i in 0..4 loop perform private.make_week(date '2026-12-14' + i * 7); end loop;
+  -- Trên Supabase, việc nền đã chạy theo giờ thật từ lúc tạo bảng: trả tuần và thông báo về trắng rồi mới dựng
+  update public.weeks set published_at = null; delete from public.notifications;
 
   -- ===== Tuần 77, đã xong =====
   o := mau.send('SONGHAU', 77, '1@T2S, 1@T4C', tra, '2026-12-11 13:02+07'); perform mau.ok(o, '2026-12-11 19:00+07');

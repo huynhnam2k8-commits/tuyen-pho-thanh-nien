@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { fails, freshDb, RpcError, sha, uuid, type Db, type Who } from './helper';
 
@@ -293,4 +294,13 @@ test('tin khẩn: BQL thấy đúng đơn vị nào chưa đọc, đọc hết t
   for (const r of await db.sql(`select user_id from public.profiles where kind = 'unit'`)) await db.sql(`insert into public.notification_reads (notification_id, user_id) select id, $1 from public.notifications where title = 'Mưa lớn, dời xe' on conflict do nothing`, [r.user_id]);
   expect(await mine()).toBeUndefined();
   expect(await fails(db.rpc(A, 'get_unread_urgent'))).toBe('NOT_ALLOWED');
+});
+
+test('dữ liệu mẫu nạp được cả khi việc nền đã chạy theo giờ thật', async () => {
+  const x = await freshDb('tptn_mau', { bare: true });
+  await x.sql(`select private.make_week('2026-12-21')`);
+  await x.sql(`update public.weeks set published_at = '2026-12-25 17:06+07'`);
+  await x.sql(readFileSync('supabase/seed.sql', 'utf8'));
+  expect(await x.sql(`select published_at < '2026-12-19 08:01+07' as kip from public.weeks where week_no = 78`)).toEqual([{ kip: true }]);
+  await x.close();
 });
