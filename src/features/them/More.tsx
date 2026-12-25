@@ -1,5 +1,5 @@
 import { Bell, BookOpenText, ClipboardList, KeyRound, LogOut, ScrollText, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Load, logOut, refresh, useAct, useMe, useRpc } from '../../app/query';
 import { backend, call } from '../../data/repository';
@@ -30,11 +30,12 @@ export function LogoutSheet({ onClose }: { onClose: () => void }) {
   const leave = (all: boolean) => act.run(() => logOut(all), () => { onClose(); void go('/dang-nhap', { replace: true }); });
   return <Sheet title="Đăng xuất" onClose={onClose}><div className="space-y-2"><Button wide busy={act.busy && 'Đang đăng xuất…'} onClick={() => void leave(false)}>Đăng xuất máy này</Button><Button wide look="plain" disabled={act.busy} onClick={() => void leave(true)}>Đăng xuất khỏi mọi thiết bị</Button></div></Sheet>;
 }
-export function Notices({ back = '/them' }: { back?: string }) {
+export function Notices({ back = '/them', top }: { back?: string; top?: ReactNode }) {
   const q = useRpc('get_notifications', {}, { refetchInterval: 60_000 }), act = useAct();
   const [older, setOlder] = useState<Notice[]>([]);
   return (
     <Screen title="Thông báo" back={back} right={!!q.data?.some((n) => !n.read) && <Button small look="text" onClick={() => act.run(() => call('mark_read', { p_ids: q.data!.filter((n) => !n.read).map((n) => n.id) }), () => void refresh('get_home'))}>Đã đọc hết</Button>}>
+      {top}
       <Load q={q}>{(rows) => (rows.length ? <>
         <Card className="mx-auto max-w-2xl divide-y divide-line py-1">{[...rows, ...older].map((n) => { const body = <><span className="flex items-start gap-2"><span className={`flex-1 ${n.read ? '' : 'font-extrabold'}`}>{n.title}</span>{n.urgent && <Badge tone="bad">Khẩn</Badge>}{!n.read && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-blue"><span className="sr-only">chưa đọc</span></span>}</span>{n.body && <span className="block text-sm whitespace-pre-line">{n.body}</span>}<span className="num text-note text-ink-2">{hmDay(n.at)}</span></>; const read = () => { if (!n.read) void call('mark_read', { p_ids: [n.id] }).then(() => refresh('get_notifications', 'get_home')); }; return n.link ? <Link key={n.id} to={n.link} onClick={read} className="block py-3">{body}</Link> : <button key={n.id} type="button" onClick={read} className="block w-full py-3 text-left">{body}</button>; })}</Card>
         {rows.length === 50 && <div className="text-center"><Button look="plain" small onClick={() => void call('get_notifications', { p_before: [...rows, ...older].at(-1)!.at }).then((x) => setOlder((o) => [...o, ...x]))}>Xem cũ hơn</Button></div>}

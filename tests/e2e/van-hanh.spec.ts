@@ -236,9 +236,13 @@ test('Soạn tin Zalo từ dữ liệu tuần, gửi thông báo khẩn tới đ
   await dialog(map).getByText('Khẩn, hiện thanh đỏ').click();
   await dialog(map).getByRole('button', { name: 'Gửi cho mọi đơn vị' }).click();
   await expect(map.getByText('Đã gửi tới mọi đơn vị')).toBeVisible();
+  await map.goto('bql/thong-bao');
+  await expect(map.getByText(/đơn vị chưa đọc: .*Đội Văn nghệ Hoa Súng/)).toBeVisible();
   const u = await device(browser, page); await login(u, 'HOASUNG');
   await expect(u.getByRole('alert').getByText('Mưa lớn, dời xe vào hiên')).toBeVisible();
   await u.getByRole('alert').getByRole('button', { name: 'Đã đọc' }).click();
+  await map.reload();
+  await expect(map.getByText(/đơn vị chưa đọc: .*Đội Văn nghệ Hoa Súng/)).toHaveCount(0);
   await u.reload();
   await expect(u.getByText('Mưa lớn, dời xe vào hiên')).toHaveCount(0);
   clean(u); await u.context().close();

@@ -1,13 +1,13 @@
 import { CopyPlus, Plus, Volume2, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Load, useAct, useRpc } from '../../app/query';
+import { Load, useAct, useMe, useRpc } from '../../app/query';
 import { usePhotoSlot } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { FormOptions, Order } from '../../data/types';
 import { parsePrice, vnd } from '../../domain/money';
 import { bannedRule } from '../../domain/text';
-import { Area, Button, Card, Chip, Choice, H2, Input, Note, Select, Tick, toast } from '../../ui/kit';
+import { Area, Button, Card, Chip, Choice, H2, Input, Note, Screen, Select, Tick, toast } from '../../ui/kit';
 import { PhotoField, RemoveX, slotText } from '../chung/chung';
 import { OrderStep } from './Steps';
 
@@ -20,16 +20,16 @@ const blank = (cat: number): Row => ({ k: crypto.randomUUID(), name: '', price: 
 const store = { get: (k: string): Form | null => { try { return JSON.parse(localStorage.getItem('tptn-hang-' + k) ?? 'null'); } catch { return null; } }, set: (k: string, f: Form) => { try { localStorage.setItem('tptn-hang-' + k, JSON.stringify(f)); } catch { /* máy chặn bộ nhớ thì chỉ mất bản nháp */ } } };
 
 /** Đơn đã khai trên máy chủ thì lấy bản đó, không thì bản nháp trên máy, không nữa thì danh sách của lần đăng ký vừa rồi */
-function initial(o: Order, opt: FormOptions): Form {
-  const active = o.bookings.filter((b) => b.active);
-  if (active.some((b) => b.items.length)) {
+function initial(o: Order | null, opt: FormOptions): Form {
+  const active = o?.bookings.filter((b) => b.active) ?? [];
+  if (o && active.some((b) => b.items.length)) {
     const rows = (b: Order['bookings'][0]) => b.items.map((i): Row => ({ k: crypto.randomUUID(), name: i.name, price: vnd(i.price), unit: i.unit_label, cat: i.category_id, explain: i.explanation ?? '', photo: i.photo_path, doc: i.doc_path }));
     const sig = (b: Order['bookings'][0]) => JSON.stringify(b.items.map((i) => [i.name, i.price]));
     const main = active.map(sig).sort((a, b) => active.filter((x) => sig(x) === b).length - active.filter((x) => sig(x) === a).length)[0];
     return { shared: rows(active.find((b) => sig(b) === main)!), own: Object.fromEntries(active.filter((b) => sig(b) !== main).map((b) => [b.id, rows(b)])), uses: o.uses_equipment, speaker: o.equipment.some((e) => e.kind === 'speaker'),
       gear: o.equipment.filter((e) => e.kind !== 'speaker').map((e) => ({ label: e.label, other: !opt.equipment.includes(e.label), quantity: e.quantity, watts: e.watts ? String(e.watts) : '', fire: e.fire_plan })) };
   }
-  const last = store.get(o.id) ?? store.get('truoc');
+  const last = (o && store.get(o.id)) ?? store.get('truoc');
   if (last) return { ...last, own: Object.fromEntries(Object.entries(last.own).filter(([id]) => active.some((b) => b.id === id))) };
   return { shared: [blank(opt.categories[0].id)], own: {}, uses: null, gear: [], speaker: false };
 }
@@ -46,13 +46,24 @@ export function Component() {
   );
 }
 
-function ItemForm({ o, opt, saveRef, setBusy }: { o: Order; opt: FormOptions; saveRef: React.RefObject<() => void>; setBusy: (b: boolean) => void }) {
-  const go = useNavigate(), act = useAct();
+/** Soạn sẵn trước giờ mở đăng ký. Lưu trên máy này, giữ được xe là tới bước Mặt hàng đã có sẵn */
+export function Prepare() {
+  const opt = useRpc('get_form_options', undefined, { staleTime: 300_000 }), saveRef = useRef<() => void>(() => {});
+  return (
+    <Screen title="Chuẩn bị mặt hàng" back="/" footer={<Button wide onClick={() => saveRef.current()}>Xong</Button>}>
+      <Note tone="wait">Danh sách lưu trên máy này. Tới giờ mở, giữ được xe là web điền sẵn, bạn chỉ cần xem lại.</Note>
+      <Load q={opt}>{(x) => <ItemForm o={null} opt={x} saveRef={saveRef} setBusy={() => {}} />}</Load>
+    </Screen>
+  );
+}
+
+function ItemForm({ o, opt, saveRef, setBusy }: { o: Order | null; opt: FormOptions; saveRef: React.RefObject<() => void>; setBusy: (b: boolean) => void }) {
+  const go = useNavigate(), act = useAct(), { data: me } = useMe();
   const [f, setF] = useState(() => initial(o, opt)), [tried, setTried] = useState(false);
   const rules = useRpc('get_document', { p_kind: 'noi_quy' }, { staleTime: 600_000 });
-  useEffect(() => { store.set(o.id, f); store.set('truoc', f); }, [f, o.id]);
+  useEffect(() => { if (o) store.set(o.id, f); store.set('truoc', f); }, [f, o?.id]);
   useEffect(() => setBusy(act.busy), [act.busy, setBusy]);
-  const active = o.bookings.filter((b) => b.active);
+  const active = o?.bookings.filter((b) => b.active) ?? [], shared = !o || active.some((b) => !f.own[b.id]);
 
   // Cảnh báo hàng cấm ngay lúc gõ, máy chủ là nơi duy nhất giữ luật
   const names = [...f.shared, ...Object.values(f.own).flat()].map((r) => r.name.trim()).filter(Boolean);
@@ -68,12 +79,13 @@ function ItemForm({ o, opt, saveRef, setBusy }: { o: Order; opt: FormOptions; sa
   saveRef.current = () => {
     setTried(true);
     const lists: [string, Row[]][] = [['', f.shared], ...Object.entries(f.own)];
-    const used = lists.filter(([id]) => id !== '' || active.some((b) => !f.own[b.id]));
+    const used = lists.filter(([id]) => id !== '' || shared);
     const gearBad = f.uses === null || (f.uses && !f.gear.length) || f.gear.some((g) => !g.label.trim());
     if (used.some(([, rows]) => !rows.length || rows.some((r) => Object.values(errors(r)).some(Boolean))) || gearBad) {
       requestAnimationFrame(() => { const el = document.querySelector<HTMLElement>('main [aria-invalid="true"], main [role="alert"]'); el?.scrollIntoView({ block: 'center' }); el?.focus?.(); });
       return void toast(gearBad && !used.some(([, rows]) => rows.some((r) => Object.values(errors(r)).some(Boolean))) ? 'Trả lời giúp câu hỏi về bếp và đồ điện' : 'Còn ô chưa điền đúng, xem dòng chữ đỏ', { bad: true });
     }
+    if (!o) { toast('Đã lưu, giữ được xe là web tự điền'); return void go('/'); }
     const items = used.flatMap(([id, rows]) => rows.map((r) => ({ booking_id: id || null, name: r.name, price: parsePrice(r.price), unit_label: r.unit, category_id: r.cat, explanation: r.explain, photo_path: r.photo, doc_path: r.doc })));
     const equipment = [...f.gear.map((g) => ({ kind: 'device', label: g.label, quantity: g.quantity, watts: Number(g.watts) || null, fire_plan: g.fire })), ...(f.speaker ? [{ kind: 'speaker', quantity: 1 }] : [])];
     void act.run(() => call('save_items', { p_order: o.id, p_items: items, p_uses_equipment: f.uses, p_equipment: equipment }), () => void go(`/dang-ky/${o.id}/dong-phi`));
@@ -82,7 +94,7 @@ function ItemForm({ o, opt, saveRef, setBusy }: { o: Order; opt: FormOptions; sa
   const past = opt.past_items.filter((p) => !f.shared.some((r) => r.name.trim().toLowerCase() === p.name.toLowerCase()));
   const editor = (id: string) => (
     <div className="space-y-3">
-      {list(id).map((r, i) => <ItemRow key={r.k} r={r} n={i + 1} opt={opt} unitId={o.unit.id} err={tried ? errors(r) : {}} flag={flagOf(r.name)} rule={(n) => bannedRule(rules.data?.body_md, n)}
+      {list(id).map((r, i) => <ItemRow key={r.k} r={r} n={i + 1} opt={opt} unitId={me!.unit!.id} err={tried ? errors(r) : {}} flag={flagOf(r.name)} rule={(n) => bannedRule(rules.data?.body_md, n)}
         onChange={(x) => put(id, list(id).map((y) => (y.k === r.k ? { ...y, ...x } : y)))} onRemove={list(id).length > 1 ? () => { const old = list(id); put(id, old.filter((y) => y.k !== r.k)); toast(`Đã bỏ ${r.name || 'món ' + (i + 1)}`, { undo: () => put(id, old) }); } : undefined} />)}
       {list(id).length < 20 && <Button look="plain" wide icon={Plus} onClick={() => put(id, [...list(id), blank(list(id).at(-1)?.cat ?? opt.categories[0].id)])}>Thêm món</Button>}
     </div>
@@ -92,7 +104,7 @@ function ItemForm({ o, opt, saveRef, setBusy }: { o: Order; opt: FormOptions; sa
     <>
       <p className="text-sm text-ink-2">Bán đúng món và đúng giá đã khai. BQL sẽ đi kiểm tra.</p>
       {past.length > 0 && <div><p className="mb-1.5 text-sm font-semibold">Chọn lại từ lần trước</p><div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">{past.slice(0, 16).map((p) => <Chip key={p.name} onClick={() => put('', [...f.shared.filter((r) => r.name || r.price), { ...blank(p.category_id), name: p.name, price: vnd(p.price), unit: p.unit_label }])}>+ {p.name}, {vnd(p.price)}</Chip>)}</div></div>}
-      {active.some((b) => !f.own[b.id]) && <section><H2>{active.length > 1 ? `Danh sách chung cho ${active.filter((b) => !f.own[b.id]).length} buổi` : 'Danh sách mặt hàng'}</H2>{editor('')}</section>}
+      {shared && <section><H2>{active.length > 1 ? `Danh sách chung cho ${active.filter((b) => !f.own[b.id]).length} buổi` : 'Danh sách mặt hàng'}</H2>{editor('')}</section>}
       {active.length > 1 && active.map((b) => (f.own[b.id] ? (
         <section key={b.id}><H2 right={<Button small look="text" onClick={() => setF((x) => { const { [b.id]: _, ...own } = x.own; return { ...x, own }; })}>Dùng danh sách chung</Button>}>{slotText(b)}</H2>{editor(b.id)}</section>
       ) : <Button key={b.id} small look="plain" icon={CopyPlus} className="mr-2" onClick={() => put(b.id, f.shared.map((r) => ({ ...r, k: crypto.randomUUID() })))}>Khai riêng cho {slotText(b).split(', ')[1]}</Button>))}

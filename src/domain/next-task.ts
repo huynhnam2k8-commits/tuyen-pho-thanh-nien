@@ -27,7 +27,7 @@ export function nextTasks(h: Home, now: number): Task[] {
   if (waiting.length) add({ key: 'wait', gap: 1e11, text: `Đã gửi ${waiting.length} đơn`, sub: waiting.some((o) => !o.published) ? `Kết quả lúc ${hmDay(waiting.find((o) => !o.published)!.week.publish_at)}` : 'BQL đang kiểm tra, sẽ báo sau', action: 'Xem đơn', to: '/don' });
   const s = sellingWeek(h.weeks, now);
   if (s && weekPhase(s, now) === 'extra' && !h.ban) add({ key: 'extra', gap: 9e11, text: `Tuần ${s.week_no} còn nhận đăng ký bổ sung`, action: 'Xem xe trống', to: `/dang-ky?tuan=${s.id}` });
-  if (w && phase === 'upcoming' && !h.ban) add({ key: 'soon', gap: 1e12 + t(w.open_at), text: `Đăng ký tuần ${w.week_no} mở lúc ${hm(w.open_at)} ${dow(w.open_at)}`, countdown: w.open_at, action: 'Xem sơ đồ', to: '/dang-ky' });
+  if (w && phase === 'upcoming' && !h.ban) add({ key: 'soon', gap: 1e12 + t(w.open_at), text: `Đăng ký tuần ${w.week_no} mở lúc ${hm(w.open_at)} ${dow(w.open_at)}`, countdown: w.open_at, action: 'Chuẩn bị trước mặt hàng', to: '/dang-ky/chuan-bi' });
   return out.sort((a, b) => a.gap - b.gap);
 }
 

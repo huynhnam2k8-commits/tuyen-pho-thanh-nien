@@ -77,7 +77,7 @@ export interface Violation {
 export interface ViolationKind { key: string; label: string; level: Violation['level'] }
 export interface StaffToday {
   server_now: string; weeks: Week[]; to_review: number | null; refunds: number | null; requests: number | null; equipment: number | null; waiting: number | null; damages: number | null; missing_reports: number | null; changes: number | null; violations: number | null;
-  units_pending: number | null; no_account: boolean | null; purge: { name: string; at: string } | null; empty_shifts: number; my_shifts: { id: string; position: ShiftPos; starts_at: string; ends_at: string; session_id: string | null }[]; offers: { id: string; position: ShiftPos; starts_at: string; from: string }[];
+  units_pending: number | null; no_account: boolean | null; purge: { name: string; at: string } | null; locked_days: string[]; empty_shifts: number; my_shifts: { id: string; position: ShiftPos; starts_at: string; ends_at: string; session_id: string | null }[]; offers: { id: string; position: ShiftPos; starts_at: string; from: string }[];
   session: { id: string; part: Part; starts_at: string; ends_at: string; locked: string | null; used: number; checked: number } | null; unchecked: { part: Part; date: string }[]; tasks: FieldTask[]; staff: { id: string; name: string }[];
 }
 export interface FieldTask { id: string; title: string; due_at: string | null; assignee: string | null; assignee_name: string | null; note: string | null; photo_path: string | null; done_at: string | null }
@@ -106,7 +106,7 @@ export interface HoldResult { order_id: string | null; code: string; amount: num
 export interface AffectedSlot { booking_id: string; slot: string; unit?: string }
 
 export interface RpcResult {
-  get_public_today: PublicToday; get_document: Doc; get_me: Me; get_notifications: Notice[]; get_weeks: { server_now: string; weeks: Week[] }; get_week_map: WeekMap;
+  get_public_today: PublicToday; get_document: Doc; get_me: Me; get_notifications: Notice[]; get_unread_urgent: { title: string; at: string; total: number; unread: string[] }[]; get_weeks: { server_now: string; weeks: Week[] }; get_week_map: WeekMap;
   get_order: Order; get_my_orders: { server_now: string; orders: Order[]; wishes: MyWish[] }; get_form_options: FormOptions; get_my_sessions: { server_now: string; bookings: MyBooking[] }; get_my_booking: MyBookingFull; get_home: Home; get_my_requests: Req[];
   get_my_record: { record: UnitRecord; violations: Violation[]; bans: { from: number; to: number | null; reason: string; lifted: boolean }[]; accepted: { version: number; doc_no: string | null; at: string }[] };
   hold_slots: HoldResult; save_items: Order; check_item_names: { name: string; words: string[]; rule_line: number }[]; attach_proof: { order_id: string; status: OrderStatus; hold_expires_at: string | null }; submit_order: { order_id: string; status: OrderStatus; queue_no: number };

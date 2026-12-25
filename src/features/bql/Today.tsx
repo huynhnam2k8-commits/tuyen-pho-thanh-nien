@@ -6,9 +6,10 @@ import { now } from '../../data/clock';
 import { usePhotoSlot } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { FieldTask, StaffToday } from '../../data/types';
-import { dm, fromLocalInput, hm, hmDay, partWord, toLocalInput } from '../../domain/time';
+import { holidayOf } from '../../domain/holiday';
+import { addDays, dm, dow, fromLocalInput, hm, hmDay, isoDay, partWord, toLocalInput } from '../../domain/time';
 import { PHASE_NAME, weekPhase } from '../../domain/week';
-import { Area, Badge, Button, Card, Countdown, Empty, H2, Input, Note, Screen, Select, Sheet } from '../../ui/kit';
+import { Area, Badge, Button, Card, Countdown, Empty, H2, Input, LinkButton, Note, Screen, Select, Sheet } from '../../ui/kit';
 import { PhotoField, PhotoView, SHIFT_NAME } from '../chung/chung';
 import { HomeHead } from '../trang-chu/UnitHome';
 import { useCan } from './Shell';
@@ -33,6 +34,7 @@ function Body({ d }: { d: StaffToday }) {
         {d.no_account && <Note tone="bad"><b>Chưa có tài khoản nhận lệ phí nên các đơn vị chưa đăng ký được.</b> <Link to="/bql/thiet-lap?nhom=tai-khoan">Mở Thiết lập để khai</Link></Note>}
         {d.purge && <Note>Thông tin người mua của {d.purge.name} sẽ xóa lúc {hmDay(d.purge.at)}. Cần thì xuất danh sách trước.</Note>}
         {d.offers.map((o) => <Note key={o.id} tone="wait">{o.from} nhờ bạn trực thay: {SHIFT_NAME[o.position]}, {hmDay(o.starts_at)}. <Button small className="mt-2" busy={act.busy && '…'} onClick={() => act.run(() => call('accept_shift', { p_shift: o.id }), 'Đã nhận ca')}>Nhận ca này</Button></Note>)}
+        {can('map') && <Holidays d={d} />}
         {todo.length ? <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{todo.map(([n, text, to, tone]) => <li key={to}><Link to={to} className={`flex h-full min-h-28 flex-col justify-between rounded-card border p-3.5 ${tone ? 'border-red bg-bad' : 'border-line bg-card'}`}><b className="num text-hero leading-none font-extrabold">{n}</b><span className="text-sm font-semibold">{text}</span></Link></li>)}</ul> : <Card><Empty title="Xong hết rồi">Không còn việc nào đang chờ bạn.</Empty></Card>}
         {s && <Link to="/bql/truc" className={`flex items-center gap-3 rounded-card p-4 ${s.part === 'S' ? 'bg-morning' : 'bg-afternoon'}`}><span className="flex-1"><b className="block font-semibold">Buổi {partWord(s.part)} nay: {s.locked ? `khóa, ${s.locked}` : `${s.used}/6 xe`}</b><span className="num text-sm">{hm(s.starts_at)} đến {hm(s.ends_at)}{!s.locked && s.used > 0 && `, đã kiểm ${s.checked} xe`}</span></span>{Date.parse(s.starts_at) <= t && <span className="rounded-full bg-coral px-2.5 py-1 text-note font-semibold">Đang bán</span>}<ChevronRight aria-hidden /></Link>}
         {d.unchecked.map((u) => <Note key={u.part}>{u.part === 'S' ? 'Sáng' : 'Chiều'} nay chưa ai đi kiểm tra.</Note>)}
@@ -47,6 +49,16 @@ function Body({ d }: { d: StaffToday }) {
       {msg && <MessageSheet onClose={() => setMsg(false)} />}
     </div>
   );
+}
+/** Ngày bán rơi vào ngày lễ mà chưa khóa buổi: nhắc BQL quyết, web không tự khóa. Chọn Vẫn bán thì máy này thôi nhắc */
+function Holidays({ d }: { d: StaffToday }) {
+  const [sell, setSell] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('tptn-le-ban') ?? '[]'); } catch { return []; } }), t = now(), today = isoDay(t);
+  const near = d.weeks.filter((w) => !w.skipped).flatMap((w) => {
+    const days = Array.from({ length: w.saturday ? 6 : 5 }, (_, i) => addDays(w.starts_on, i)).filter((x) => x > today && holidayOf(x) && !d.locked_days.includes(x) && !sell.includes(x));
+    return [...new Set(days.map(holidayOf))].map((name) => ({ w, name, days: days.filter((x) => holidayOf(x) === name) }));
+  });
+  const keep = (days: string[]) => { const all = [...sell, ...days].slice(-30); setSell(all); try { localStorage.setItem('tptn-le-ban', JSON.stringify(all)); } catch { /* máy chặn bộ nhớ thì lần sau nhắc lại */ } };
+  return near.map(({ w, name, days }) => <Note key={days[0]}><b>{days.map((x) => `${dow(x)} ${dm(x)}`).join(', ')} là {name}.</b> Không bán thì khóa buổi{weekPhase(w, t) === 'upcoming' && ' trước giờ mở đăng ký'}.<span className="mt-2 flex flex-wrap gap-2"><LinkButton to="/bql/so-do" small>Mở Sơ đồ tuần</LinkButton><Button small look="plain" onClick={() => keep(days)}>Vẫn bán</Button></span></Note>);
 }
 function TaskSheet({ x, staff, onClose }: { x: FieldTask | null; staff: StaffToday['staff']; onClose: () => void }) {
   const act = useAct();

@@ -20,7 +20,7 @@ Một người mang được nhiều vai trò. Quản trị làm thay được m
 
 **Trước 12h00.** *Bảng phân công*: quản trị bấm *Gợi ý luân phiên*, sửa lại nếu cần. Còn ca trống lúc 12h00 thì Trưởng BQL được báo.
 
-**Trước 13h00.** *Hôm nay*, *Soạn tin dán nhóm Zalo*, mẫu *Mở đăng ký*. Web điền sẵn tuần, ngày, giờ; bạn bấm *Chép* rồi dán. Tuần tới có hội nghị hay ngày lễ thì khóa buổi trước giờ mở: *Sơ đồ tuần*, chọn buổi, *Khóa buổi*, ghi lý do.
+**Trước 13h00.** *Hôm nay*, *Soạn tin dán nhóm Zalo*, mẫu *Mở đăng ký*. Web điền sẵn tuần, ngày, giờ; bạn bấm *Chép* rồi dán. Tuần tới có hội nghị hay ngày lễ thì khóa buổi trước giờ mở: *Sơ đồ tuần*, chọn buổi, *Khóa buổi*, ghi lý do. Ngày lễ thì web nhắc sẵn ở *Hôm nay*, không tự khóa.
 
 **13h00 đến 17h00.** Đăng ký tự mở và tự đóng. Thu phí duyệt dần cho đỡ dồn. Sơ đồ trả lời *Yêu cầu* và mục *Bếp và điện*; đơn vị chưa được trả lời sẽ thấy "Chưa được mang theo".
 
@@ -60,7 +60,7 @@ Thứ Hai 17h00, đăng ký bổ sung tự mở cho xe còn trống, đóng trư
 
 Xe hỏng: *Xe và hư hỏng*, mở phiếu đơn vị báo, chọn *Vẫn dùng được* hay *Ngưng dùng xe*. Ngưng thì web liệt kê các đơn vị sắp dùng xe đó để bạn chuyển họ trước.
 
-Hội nghị đột xuất: *Khóa buổi*, chọn hoàn phí hết hoặc để từng đơn vị chọn, rồi dán mẫu tin *Khẩn: buổi bị khóa*.
+Hội nghị đột xuất: *Khóa buổi*, chọn hoàn phí hết hoặc để từng đơn vị chọn, rồi dán mẫu tin *Khẩn: buổi bị khóa*. Mục *Thông báo* liệt kê đơn vị nào chưa bấm *Đã đọc* tin khẩn để bạn gọi.
 
 ## Mỗi tuần một lần
 
@@ -75,11 +75,15 @@ Hội nghị đột xuất: *Khóa buổi*, chọn hoàn phí hết hoặc để
 3. Nhà trường nhận xong mới tick và bấm *Đã chốt điểm học kỳ*. Sau 30 ngày web xóa hẳn tên, MSSV, lớp; chỉ còn con số. Không bấm thì phiếu tự xóa sau 6 tháng.
 4. *Khai học kỳ* mới.
 
+Một giới hạn cần nói trước: nếu người bán và người quét cùng thông đồng thì web không chứng minh được là không có mua bán. Việc bấm xác nhận từng phiếu, mã đổi được và các cảnh báo chỉ làm khó hơn và để lại dấu vết.
+
 Sinh viên hỏi về phiếu của mình: tìm theo MSSV, sửa hoặc xóa ngay tại đó. Mỗi lần mở danh sách, tìm hay xuất đều ghi nhật ký tên bạn.
 
 ---
 
 ## Trang riêng cho đơn vị: một buổi bán gồm những gì
+
+Trước giờ mở đăng ký: đăng nhập sẵn, bấm *Chuẩn bị trước mặt hàng* ở trang chủ để khai món và giá. Tới 13h00 chỉ còn chọn xe, chuyển khoản, nộp ảnh.
 
 1. **Trước giờ bán 30 phút, tới kho.** Mở web, *Buổi bán*. Quét mã dán trên xe hoặc chọn số xe để chắc lấy đúng, ghi tình trạng, chụp ảnh nếu xe đã hư sẵn, rồi bấm *Đã nhận xe*.
 2. **Bày hàng.** Đẩy xe tới đúng chỗ trên sơ đồ. Bấm *Bảng giá* để in, bày đúng món và giá đã khai. Tick đủ các mục rồi bấm *Sẵn sàng bán*.

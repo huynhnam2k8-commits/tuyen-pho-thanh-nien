@@ -4,7 +4,8 @@ import { useLocation } from 'react-router';
 import { Rail, Tabs } from '../../app/App';
 import { useMe, useRpc } from '../../app/query';
 import type { Role } from '../../data/types';
-import { Badge, Button, Card, Screen } from '../../ui/kit';
+import { hmDay } from '../../domain/time';
+import { Badge, Button, Card, H2, Screen } from '../../ui/kit';
 import { ROLE_NAME } from '../chung/chung';
 import { MfaGate } from '../tai-khoan/Mfa';
 import { LogoutSheet, Notices, Password, Row } from '../them/More';
@@ -39,6 +40,11 @@ export function StaffMore() {
     </Screen>
   );
 }
-export const StaffNotices = () => <Notices back="/bql/them" />;
+export const StaffNotices = () => <Notices back="/bql/them" top={<Unread />} />;
+/** Tin khẩn đã gửi mà còn đơn vị chưa bấm Đã đọc, để BQL biết cần gọi ai */
+function Unread() {
+  const q = useRpc('get_unread_urgent', undefined, { refetchInterval: 60_000 });
+  return q.data?.length ? <section className="mx-auto max-w-2xl"><H2>Tin khẩn còn đơn vị chưa đọc</H2><Card className="divide-y divide-line py-1">{q.data.map((x) => <div key={x.title + x.at} className="py-2.5"><p className="font-semibold">{x.title}</p><p className="num text-sm text-ink-2">Gửi {hmDay(x.at)}. {x.unread.length}/{x.total} đơn vị chưa đọc: {x.unread.join(', ')}</p></div>)}</Card></section> : null;
+}
 export const StaffPassword = () => <Password back="/bql/them" />;
 export const useParam = (k: string) => new URLSearchParams(useLocation().search).get(k);

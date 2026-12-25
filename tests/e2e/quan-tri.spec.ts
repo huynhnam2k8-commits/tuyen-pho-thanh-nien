@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { clean, clock, device, hideToasts, login, noSideScroll, PASSWORD, reset, sql, totp } from './tro-giup.ts';
+import { clean, clock, device, hideToasts, login, noSideScroll, PASSWORD, phone, reset, sql, totp } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 let admin: Page, key = '';
@@ -164,6 +164,33 @@ test('Xuất Excel đúng cột sheet cũ, sao lưu tuần, danh sách người 
   expect(s).toContain('0001000007');                                    // MSSV là chữ nên giữ đủ số 0
   expect((await sql(`select count(*)::int as n from public.audit_logs where action = 'buyers.exported'`))[0].n).toBe(1);
   clean(admin);
+});
+
+test('Trước giờ mở: nhắc ngày lễ, đơn vị soạn sẵn mặt hàng rồi giữ xe là có sẵn', async ({ browser, page }) => {
+  await clock('2026-12-25T10:00');
+  await admin.goto('bql');
+  await expect(admin.getByText('Thứ Sáu 01/01 là Tết Dương lịch.')).toBeVisible();
+  await admin.getByRole('button', { name: 'Vẫn bán' }).click();
+  await expect(admin.getByText('Thứ Sáu 01/01 là Tết Dương lịch.')).toHaveCount(0);
+
+  const u = await device(browser, page); await login(u, 'LADUA');
+  await u.getByRole('link', { name: 'Chuẩn bị trước mặt hàng' }).click();
+  await u.getByLabel('Món 1').fill('Móc khóa'); await u.getByLabel('Giá bán').fill('25');
+  await u.getByRole('radio', { name: 'Không' }).click();
+  await u.getByRole('button', { name: 'Xong' }).click();
+  await expect(u.getByText('Đã lưu, giữ được xe là web tự điền')).toBeVisible();
+  await clock('2026-12-25T13:05');
+  await u.goto('dang-ky');
+  await u.getByRole('button', { name: /T6 01\/01/ }).click(); await u.locator('.stall[data-state="free"]').first().click();
+  await u.getByRole('button', { name: 'Giữ xe', exact: true }).click();
+  await expect(u.getByLabel('Món 1')).toHaveValue('Móc khóa');
+  await expect(u.getByLabel('Giá bán')).toHaveValue('25.000đ');
+  await u.getByRole('button', { name: 'Tiếp tục đóng phí' }).click();
+  // Đơn một buổi: mã QR 240px trở lên, số tiền, nội dung, xe và đơn vị nằm trọn trong một màn hình điện thoại
+  const code = u.getByRole('img', { name: /Mã VietQR 25\.000đ/ });
+  expect((await code.boundingBox())!.width).toBeGreaterThanOrEqual(240);
+  if (phone(u)) for (const x of [u.getByText(/Còn 1\d:\d\d để gửi đơn/), code, u.getByText('TPT_LADUA_CHIEU_0101', { exact: true }), u.getByText('Đơn vị: Đội Bếp Lá Dừa')]) await expect(x).toBeInViewport({ ratio: 1 });
+  clean(u); await u.context().close();
 });
 
 test('Đăng xuất chỉ xóa khóa của web này', async () => {

@@ -1,5 +1,5 @@
 import { Download, Share2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { showError, useMe } from '../../app/query';
 import type { Order } from '../../data/types';
@@ -45,12 +45,12 @@ function Body({ o }: { o: Order }) {
       <Card className="p-3.5">
         <div className="flex flex-col items-center text-center">
           <p className="num text-sm text-ink-2">{slots.length} lượt × {vnd(o.fee)} = {vnd(o.amount)}</p>
-          {text ? <Qr text={text} label={`Mã VietQR ${vnd(o.amount)}, nội dung ${o.transfer_text}`} className="size-52 lg:size-64" />
-            : <div className="grid size-48 place-items-center rounded-card border-2 border-dashed border-line bg-mute p-4 font-semibold text-mute-ink">{me?.test ? 'Mã mẫu, không chuyển tiền được' : 'BQL đang cập nhật tài khoản nhận phí'}</div>}
+          {text ? <Qr text={text} label={`Mã VietQR ${vnd(o.amount)}, nội dung ${o.transfer_text}`} className="size-[240px] lg:size-64" />
+            : <div className="grid size-[240px] place-items-center rounded-card border-2 border-dashed border-line bg-mute p-4 font-semibold text-mute-ink">{me?.test ? 'Mã mẫu, không chuyển tiền được' : 'BQL đang cập nhật tài khoản nhận phí'}</div>}
           <p className="num text-hero leading-tight font-extrabold">{vnd(o.amount)}</p>
           {o.pay_to && <p className="text-sm">Người nhận: <b>{o.pay_to.name}</b></p>}
         </div>
-        <div className="mt-1"><div className="flex items-center justify-between"><p className="text-sm text-ink-2">Nội dung</p><Button small look="plain" className="px-3" onClick={() => void copyText(o.transfer_text, 'Đã chép nội dung')}>Chép</Button></div><b className="num block text-sm font-extrabold [overflow-wrap:anywhere] min-[380px]:text-base">{o.transfer_text}</b></div>
+        <div className="mt-1 flex items-center gap-3"><div className="min-w-0 flex-1"><p className="text-sm text-ink-2">Nội dung</p><b className="num block text-sm font-extrabold min-[380px]:text-base">{o.transfer_text.split(/(?<=[^A-Z0-9])/).map((x, i) => <Fragment key={i}>{x}<wbr /></Fragment>)}</b></div><Button small look="plain" className="shrink-0 px-3" onClick={() => void copyText(o.transfer_text, 'Đã chép nội dung')}>Chép</Button></div>
         <div className="mt-3 border-t border-line pt-2.5"><h2 className="text-sm font-semibold">Bạn đang đặt</h2><ul className="mt-1 space-y-1.5 text-sm">{slots.map((b) => <li key={b.id} className={`rounded-xl px-3 py-1.5 ${b.part === 'S' ? 'bg-morning' : 'bg-afternoon'}`}><b className="font-semibold">Xe số {b.cart}</b>, {placeName(b.pos)}<br /><span className="num">{partName(b.part)}, {hm(b.starts_at)} đến {hm(b.ends_at)}, {dayLong(b.date)}</span></li>)}</ul><p className="mt-1.5 text-sm">Đơn vị: <b className="font-semibold">{o.unit.name}</b></p></div>
       </Card>
       <div className="space-y-4">

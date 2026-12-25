@@ -40,7 +40,7 @@ export type Tone = 'wait' | 'warn' | 'ok' | 'bad' | 'mute';
 const TONES: Record<Tone, string> = { wait: 'bg-wait text-wait-ink', warn: 'bg-warn text-warn-ink', ok: 'bg-ok text-ok-ink', bad: 'bg-bad text-bad-ink', mute: 'bg-mute text-mute-ink' };
 export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-note font-semibold ${TONES[tone]}`}>{children}</span>;
 export const Note = ({ tone = 'warn', icon: Icon = CircleAlert, children }: { tone?: Tone; icon?: LucideIcon; children: ReactNode }) => (
-  <div className={`flex gap-2.5 rounded-btn px-3.5 py-3 text-sm ${TONES[tone]}`}><Icon size={18} className="mt-0.5 shrink-0" aria-hidden /><div className="min-w-0 [&_a]:font-semibold [&_a]:underline">{children}</div></div>
+  <div className={`flex gap-2.5 rounded-btn px-3.5 py-3 text-sm ${TONES[tone]}`}><Icon size={18} className="mt-0.5 shrink-0" aria-hidden /><div className="min-w-0 [&_a:not(.rounded-btn)]:font-semibold [&_a:not(.rounded-btn)]:underline">{children}</div></div>
 );
 export function Rows({ items }: { items: [ReactNode, ReactNode][] }) {
   return <dl className="divide-y divide-line">{items.map(([k, v], i) => <div key={i} className="flex flex-wrap justify-between gap-x-4 py-2"><dt className="text-ink-2">{k}</dt><dd className="min-w-0 flex-[1_1_8rem] text-right font-semibold [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>;

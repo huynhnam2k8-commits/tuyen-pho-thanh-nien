@@ -58,6 +58,7 @@ export interface RpcArgs {
   get_staff_today: {  };
   get_stats: { p_from: string | null; p_to: string | null };
   get_units: {  };
+  get_unread_urgent: {  };
   get_violations: { p_unit?: string | null };
   get_waitlist: { p_week: string | null };
   get_week_map: { p_week: string | null };

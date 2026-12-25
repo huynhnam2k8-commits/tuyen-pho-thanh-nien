@@ -4,7 +4,7 @@ Ngày 25/12/2026. Máy thử là Postgres 16 thật cộng một máy chủ gi�
 
 Cột "Kết quả": Đạt là đã chạy trên máy thử. Còn lại ghi rõ phần chưa làm được.
 
-Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 207 bài luật và cơ sở dữ liệu, 82 bài trình duyệt (41 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng.
+Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 209 bài luật và cơ sở dữ liệu, 84 bài trình duyệt (42 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng.
 
 ## Số đo ở mục 19.1
 

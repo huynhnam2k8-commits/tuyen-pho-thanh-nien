@@ -65,6 +65,17 @@ create function public.get_notifications(p_before timestamptz default null) retu
       'read', exists (select 1 from public.notification_reads r where r.notification_id = n.id and r.user_id = (select private.uid()))) as j
     from public.notifications n where private.can_see_note(n) and (p_before is null or n.created_at < p_before) order by n.created_at desc limit 50) x $$;
 
+-- Tin khẩn trong 7 ngày mà còn đơn vị chưa bấm Đã đọc. Khóa buổi hay đổi chỗ gửi riêng từng đơn vị nên gom theo tiêu đề; lời nhắc tự động (có dedup_key) thì bỏ qua.
+create function public.get_unread_urgent() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_staff() then raise exception 'NOT_ALLOWED'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('title', x.title, 'at', x.at, 'total', x.total, 'unread', x.unread) order by x.at desc), '[]') from (
+    select n.title, max(n.created_at) as at, count(*) as total, jsonb_agg(u.name order by u.name) filter (where r.user_id is null) as unread
+    from public.notifications n join public.units u on u.status = 'active' and u.id = coalesce(n.unit_id, u.id) join public.profiles p on p.unit_id = u.id left join public.notification_reads r on r.notification_id = n.id and r.user_id = p.user_id
+    where n.audience = 'unit' and n.urgent and n.dedup_key is null and n.created_at > private.now() - interval '7 days'
+    group by n.title, date_trunc('minute', n.created_at) having bool_or(r.user_id is null) order by 2 desc limit 20) x);
+end $$;
+
 create function public.get_weeks() returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 begin
   if private.my_unit() is null and not private.is_staff() then raise exception 'NOT_ALLOWED'; end if;
@@ -240,6 +251,7 @@ begin
     'units_pending', case when v_adm then (select count(*) from public.units where status = 'pending') end,
     'no_account', case when v_adm then not exists (select 1 from public.payment_accounts where is_current) and not private.is_test() end,
     'purge', case when v_adm then (select jsonb_build_object('name', name, 'at', purge_at) from public.terms where purge_at > t and purge_at < t + interval '7 days' and purged_at is null limit 1) end,
+    'locked_days', (select coalesce(jsonb_agg(z.date), '[]') from (select date from public.sessions where date >= v_day group by date having bool_and(locked_reason is not null)) z),
     'empty_shifts', (select count(*) from public.weeks w, private.shift_slots(w.id) x where w.starts_on = date_trunc('week', v_day + 3)::date and not w.skipped and x.ends_at > t and not exists (select 1 from public.duty_shifts d where d.week_id = w.id and d.position = x.pos and d.session_id is not distinct from x.session_id)),
     'my_shifts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'position', d.position, 'starts_at', d.starts_at, 'ends_at', d.ends_at, 'session_id', d.session_id) order by d.starts_at) from public.duty_shifts d where d.user_id = (select private.uid()) and d.ends_at > t and d.starts_at < t + interval '8 days'), '[]'),
     'offers', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'position', d.position, 'starts_at', d.starts_at, 'from', (select display_name from public.profiles where user_id = d.user_id))) from public.duty_shifts d where d.offered_to = (select private.uid()) and d.ends_at > t), '[]'),

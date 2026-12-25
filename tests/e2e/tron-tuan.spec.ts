@@ -258,6 +258,8 @@ test('Trọn một buổi bán: nhận xe, bày hàng, người mua trên máy t
   await expect(seller.getByText('Bán đúng món, đúng giá này')).toBeVisible();
   await seller.getByRole('button', { name: /Bảng giá để in/ }).click();
   await expect(seller.getByText('Bánh rượu nếp').last()).toBeVisible();
+  const [picture] = await Promise.all([seller.waitForEvent('download'), seller.getByRole('button', { name: 'Lưu ảnh' }).click()]);
+  expect(decodePng(readFileSync(await picture.path()))).toMatchObject({ width: 1240, height: 1754 });
   await seller.keyboard.press('Escape');
   await seller.getByRole('button', { name: 'Sẵn sàng bán' }).click();
   await expect(seller.getByText(/Đã sẵn sàng lúc 6h4\d/)).toBeVisible();

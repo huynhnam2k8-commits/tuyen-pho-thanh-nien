@@ -281,3 +281,16 @@ describe('lịch riêng một tuần và giờ bán', () => {
     await db.rpc(admin, 'update_settings', { p: { afternoon_end: '17:00' } });
   });
 });
+
+test('tin khẩn: BQL thấy đúng đơn vị nào chưa đọc, đọc hết thì hết tên', async () => {
+  await db.rpc(map, 'send_notice', { p_title: 'Mưa lớn, dời xe', p_body: '', p_urgent: true });
+  const mine = async () => (await db.rpc(map, 'get_unread_urgent')).find((x: any) => x.title === 'Mưa lớn, dời xe');
+  const first = await mine();
+  expect(first.unread).toHaveLength(first.total);
+  const read = async (x: Who) => db.rpc(x, 'mark_read', { p_ids: (await db.rpc(x, 'get_notifications')).filter((n: any) => n.title === 'Mưa lớn, dời xe').map((n: any) => n.id) });
+  await read(A);
+  expect((await mine()).unread).not.toContain('Chi hội SV Sông Hậu');
+  for (const r of await db.sql(`select user_id from public.profiles where kind = 'unit'`)) await db.sql(`insert into public.notification_reads (notification_id, user_id) select id, $1 from public.notifications where title = 'Mưa lớn, dời xe' on conflict do nothing`, [r.user_id]);
+  expect(await mine()).toBeUndefined();
+  expect(await fails(db.rpc(A, 'get_unread_urgent'))).toBe('NOT_ALLOWED');
+});

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { Home, MyBooking, Order, Week } from '../../src/data/types';
 import { proposeAssignment, type Wish } from '../../src/domain/arrange';
 import { parseCsv, parseUnits } from '../../src/domain/csv';
+import { holidayOf } from '../../src/domain/holiday';
 import { parsePrice, vnd } from '../../src/domain/money';
 import { nextTasks } from '../../src/domain/next-task';
 import { matchStatement, parseStatement } from '../../src/domain/statement';
@@ -139,6 +140,11 @@ describe('Sao kê và tệp', () => {
     expect(['=1+1', '+84', '-1', '@x', '0001', 'Trà'].map(safe)).toEqual(["'=1+1", "'+84", "'-1", "'@x", '0001', 'Trà']);
     expect(csv([['=cmd()', 'a"b']])).toBe('\ufeff"\'=cmd()","a""b"');
   });
+});
+
+test('Ngày lễ để nhắc BQL: khớp lịch nghỉ 2027, ngày thường thì không', () => {
+  expect(['2027-01-01', '2027-02-03', '2027-02-04', '2027-02-10', '2027-02-11', '2027-04-16', '2027-07-27', '2027-11-24', '2030-02-02', '2026-12-28', '2050-02-01'].map(holidayOf))
+    .toEqual(['Tết Dương lịch', null, 'Tết Nguyên đán', 'Tết Nguyên đán', null, 'Giỗ Tổ Hùng Vương', 'Ngày Thương binh, Liệt sĩ', 'Ngày Văn hóa Việt Nam', 'Tết Nguyên đán', null, null]);
 });
 
 test('Trang người mua dùng đúng bảng màu chung', () => {

@@ -23,7 +23,7 @@ Cách A, chỉ cần trình duyệt:
 
 Cách B, có máy cài Node: trong thư mục mã, chạy `npx supabase login`, `npx supabase link --project-ref <mã dự án>`, rồi `npx supabase db push`.
 
-Kiểm lại bằng câu này trong *SQL Editor*. Phải ra 126 hàm, 40 bảng, 2 kho ảnh, 2 việc nền:
+Kiểm lại bằng câu này trong *SQL Editor*. Phải ra 127 hàm, 40 bảng, 2 kho ảnh, 2 việc nền:
 
 ```sql
 select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname <> 'rls_auto_enable') as ham,
@@ -94,7 +94,7 @@ Hình cần thêm trước khi đăng: `logo-ctump.png` và bốn biểu tượn
 5. *Đơn vị*, *Tài khoản BQL*, *Thêm người*: thu phí, sơ đồ, trực, Trưởng BQL.
 6. *Đơn vị*, *Nhập từ tệp CSV*: tệp `don-vi.csv` gửi kèm, sau khi BQL duyệt tên viết tắt. Web trả liên kết kích hoạt của từng đơn vị để gửi riêng qua Zalo, hạn 48 giờ.
 7. *Xe và hư hỏng*: bấm hai xe để đổi chỗ cho nhau tới khi khớp số dán thật, rồi *Lưu sơ đồ*.
-8. Ngày lễ rơi vào ngày bán, ví dụ thứ Sáu 01/01/2027 của tuần 79: vào *Sơ đồ tuần* khóa buổi đó. Nghỉ cả tuần thì *Thiết lập*, *Riêng từng tuần*, bỏ qua tuần đó.
+8. Ngày lễ rơi vào ngày bán, ví dụ thứ Sáu 01/01/2027 của tuần 79: web nhắc ở *Hôm nay*, bạn vào *Sơ đồ tuần* khóa buổi đó hoặc bấm *Vẫn bán*. Nghỉ cả tuần thì *Thiết lập*, *Riêng từng tuần*, bỏ qua tuần đó.
 
 In sáu mã dán xe sau cùng (*Xe và hư hỏng*, *In mã dán xe*), khi địa chỉ web đã chốt. Đổi địa chỉ là phải in lại.
 

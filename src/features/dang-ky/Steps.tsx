@@ -30,28 +30,23 @@ export function OrderStep({ id, at, title, back, footer, children }: { id: strin
   if (o.status === 'expired') return <OutOfTime order={o} />;
   const open = ['draft', 'awaiting_payment', 'needs_fix'].includes(o.status);
   if (!open) return <Screen title={title} back="/don"><Note tone="wait">Đơn này đã gửi rồi, không sửa được nữa.</Note></Screen>;
-  const end = o.fix_until ?? o.hold_expires_at!;
+  const end = o.fix_until ?? o.hold_expires_at!, kept = o.status === 'draft' && o.proof_count > 0;
   return (
-    <Screen title={title} sub={o.status === 'needs_fix' ? `Bổ sung đơn ${o.code}, hạn ${hmDay(end)}` : undefined} back={back} footer={footer(o)}>
+    <Screen title={title} sub={o.status === 'needs_fix' ? `Bổ sung đơn ${o.code}, hạn ${hmDay(end)}` : undefined} back={back} footer={footer(o)}
+      right={!kept && <Clock end={end} onEnd={() => void q.refetch()} what={o.status === 'draft' ? 'để gửi đơn' : 'để nộp minh chứng'} />}>
       <div className="-mx-4 -mt-4 border-b border-line bg-card"><Steps at={typeof at === 'function' ? at(o) : at} /></div>
-      <HoldClock order={o} end={end} onEnd={() => void q.refetch()} />
+      {kept ? <Note tone="ok">Xe được giữ tới {hmDay(end)}. Nhớ bấm <b>Gửi đăng ký</b>.</Note> : <Hurry end={end} />}
       {children(o)}
     </Screen>
   );
 }
-function HoldClock({ order: o, end, onEnd }: { order: Order; end: string; onEnd: () => void }) {
-  if (o.status === 'draft' && o.proof_count > 0) return <Note tone="ok">Xe được giữ tới {hmDay(end)}. Nhớ bấm <b>Gửi đăng ký</b>.</Note>;
-  return <Ticker end={end} onEnd={onEnd} long={o.status !== 'draft'} />;
-}
-function Ticker({ end, onEnd, long }: { end: string; onEnd: () => void; long: boolean }) {
-  return <HurryBox end={end}>{(hurry) => <><p className={`flex items-center justify-center gap-2 text-center font-semibold ${hurry ? 'text-white' : ''}`}>Còn <b className="text-lg font-extrabold"><Countdown to={end} onEnd={onEnd} /></b> để {long ? 'nộp minh chứng' : 'gửi đơn'}</p>{hurry && <p className="text-center text-sm text-white">Đã chuyển tiền thì tải ảnh lên ngay để giữ xe.</p>}</>}</HurryBox>;
-}
-/** Còn 3 phút thì đổi đỏ, rung nhẹ; trình đọc màn hình chỉ đọc ở mốc 5, 3, 1 phút */
-function HurryBox({ end, children }: { end: string; children: (hurry: boolean) => ReactNode }) {
-  const ms = Date.parse(end) - useTick(1000);
-  const hurry = ms > 0 && ms <= 180_000;
+const useLeft = (end: string) => { const ms = Date.parse(end) - useTick(1000); return { ms, hurry: ms > 0 && ms <= 180_000 }; };
+/** Nằm trên thanh tiêu đề để cuộn tới đâu cũng thấy. Còn 3 phút thì đổi đỏ, rung nhẹ; trình đọc màn hình chỉ đọc ở mốc 5, 3, 1 phút */
+function Clock({ end, onEnd, what }: { end: string; onEnd: () => void; what: string }) {
+  const { ms, hurry } = useLeft(end);
   const mark = ms <= 0 ? '' : ms <= 60_000 ? 'Còn 1 phút' : ms <= 180_000 ? 'Còn 3 phút' : ms <= 300_000 ? 'Còn 5 phút' : '';
   const buzzed = useRef(false);
   useEffect(() => { if (hurry && !buzzed.current) { buzzed.current = true; navigator.vibrate?.([80, 60, 80]); } }, [hurry]);
-  return <div className={`rounded-btn px-4 py-2.5 ${hurry ? 'bg-red' : 'bg-sun'}`}>{children(hurry)}<span className="sr-only" aria-live="polite">{mark}</span></div>;
+  return <div className={`my-1 mr-2 ml-auto rounded-xl px-3 py-1 text-center text-note leading-tight font-semibold ${hurry ? 'bg-red text-white' : 'bg-sun'}`}><p>Còn <b className="text-lg leading-tight font-extrabold"><Countdown to={end} onEnd={onEnd} /></b> <span className="block">{what}</span></p><span className="sr-only" aria-live="polite">{mark}</span></div>;
 }
+const Hurry = ({ end }: { end: string }) => useLeft(end).hurry && <Note tone="bad">Đã chuyển tiền thì tải ảnh lên ngay để giữ xe.</Note>;
