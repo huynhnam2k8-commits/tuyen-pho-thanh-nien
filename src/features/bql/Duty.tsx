@@ -4,7 +4,7 @@ import { Load, refresh, showError, useAct, useOnline, useRpc } from '../../app/q
 import { now } from '../../data/clock';
 import { isTransient } from '../../data/errors';
 import { outbox } from '../../data/outbox';
-import { usePhotoSlot } from '../../data/photo';
+import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { AffectedSlot, DutyBoard, DutyCart, Violation, ViolationKind } from '../../data/types';
 import { vnd } from '../../domain/money';
@@ -46,7 +46,7 @@ function Board() {
 }
 function Inspect({ d, c, onSin, onClose }: { d: DutyBoard; c: DutyCart; onSin: (kind: string, inspection: string) => void; onClose: () => void }) {
   const online = useOnline(), b = c.booking, food = b?.items.some((i) => i.is_food), list = CHECKS.filter(([k]) => k !== 'food' || food);
-  const [v, setV] = useState<Record<string, 'ok' | 'bad'>>({}), [note, setNote] = useState(''), [photo, setPhoto] = useState<string>(), [absent, setAbsent] = useState(false), [late, setLate] = useState(false), [id] = useState(() => crypto.randomUUID()), [busy, setBusy] = useState(false);
+  const [v, setV] = useState<Record<string, 'ok' | 'bad'>>({}), [note, setNote] = useState(''), [photo, setPhoto] = useState<string>(), [absent, setAbsent] = useState(false), [late, setLate] = useState(false), [id] = useState(() => crypto.randomUUID()), [busy, setBusy] = useState(false), up = useUploading();
   const slot = usePhotoSlot({ key: 'kiem-' + id, bucket: 'hinh', folder: 'bql/kiem-tra', onReady: (p) => setPhoto(p.path) });
   const bad = list.filter(([k]) => v[k] === 'bad'), need = (bad.length > 0 || absent || late) && !photo && !note.trim(), full = absent || list.every(([k]) => v[k]);
   const text = `Kiểm tra xe ${c.cart} (${b?.unit ?? 'không có đơn vị'}), ${partWord(d.session!.part)} ${dow(d.session!.date)} ${dm(d.session!.date)}, lúc ${hm(now())}: ${absent ? 'vắng mặt' : bad.length ? 'chưa đạt ' + bad.map(([, t]) => t.toLowerCase()).join('; ') : 'đạt hết'}${late ? '; bán ngoài giờ' : ''}.${note ? ` Ghi chú: ${note}` : ''}`;
@@ -57,7 +57,7 @@ function Inspect({ d, c, onSin, onClose }: { d: DutyBoard; c: DutyCart; onSin: (
     catch (e) { if (isTransient(e)) { box.add(x); toast('Đang mất mạng, phiếu tự gửi khi có mạng'); onClose(); } else showError(e); } finally { setBusy(false); }
   };
   return (
-    <Sheet title={`Xe số ${c.cart}`} onClose={onClose} footer={<div className="flex gap-2"><Button look="plain" onClick={() => void copyText(text, 'Đã chép phiếu')} aria-label="Chép phiếu" title="Chép phiếu để dán nhóm BQL"><Copy size={20} aria-hidden /></Button><Button className="flex-1" disabled={!full || need} busy={busy && 'Đang lưu…'} onClick={() => void save()}>{bad.length || late ? 'Lưu và ghi lỗi' : 'Lưu phiếu'}</Button></div>}>
+    <Sheet title={`Xe số ${c.cart}`} onClose={onClose} footer={<div className="flex gap-2"><Button look="plain" onClick={() => void copyText(text, 'Đã chép phiếu')} aria-label="Chép phiếu" title="Chép phiếu để dán nhóm BQL"><Copy size={20} aria-hidden /></Button><Button className="flex-1" disabled={!full || need} busy={up || (busy && 'Đang lưu…')} onClick={() => void save()}>{bad.length || late ? 'Lưu và ghi lỗi' : 'Lưu phiếu'}</Button></div>}>
       <div className="space-y-4">
         {b ? <Card className="space-y-1 p-3"><b className="font-semibold">{b.unit}</b><ItemList items={b.items.map(({ name, price, unit_label }) => ({ name, price, unit_label }))} />{b.equipment.map((e, i) => <p key={i} className="text-sm">{e.label}: {e.kind === 'speaker' ? 'có mang' : e.decision === 'allowed' ? `được dùng${e.power_point ? `, ${e.power_point}` : ''}` : 'không được dùng'}</p>)}<p className="text-sm text-ink-2">Học kỳ này: {b.record.reminders + b.record.minor} nhắc nhở, {b.record.repeat + b.record.serious} vi phạm</p></Card> : <Note tone="mute">Buổi này xe không có đơn vị. Thấy có người bán thì dùng nút Bán không đăng ký.</Note>}
         {!absent && <><div className="flex items-center justify-between"><b className="font-semibold">{list.length} dòng kiểm tra</b><Button small look="plain" icon={Check} onClick={() => setV(Object.fromEntries(list.map(([k]) => [k, 'ok'])))}>Đạt hết</Button></div>
@@ -73,13 +73,13 @@ function Inspect({ d, c, onSin, onClose }: { d: DutyBoard; c: DutyCart; onSin: (
 /** Ghi lỗi: web đề nghị mức theo hồ sơ, người trực quyết định */
 function SinSheet({ kinds, cart, kind: k0, inspection, onClose }: { kinds: ViolationKind[]; cart?: DutyCart; kind?: string; inspection?: string; onClose: () => void }) {
   const act = useAct(), list = useRpc('get_violations', {}), b = cart?.booking;
-  const [kind, setKind] = useState(k0 ?? 'bang_gia'), [unit, setUnit] = useState(b?.unit_id ?? ''), [level, setLevel] = useState<Violation['level'] | null>(null), [note, setNote] = useState(''), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID()), [print, setPrint] = useState(false);
+  const [kind, setKind] = useState(k0 ?? 'bang_gia'), [unit, setUnit] = useState(b?.unit_id ?? ''), [level, setLevel] = useState<Violation['level'] | null>(null), [note, setNote] = useState(''), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID()), [print, setPrint] = useState(false), up = useUploading();
   const hint = useRpc('suggest_level', { p_unit: unit || null, p_kind: kind }), lv = level ?? hint.data?.level ?? 'minor', slot = usePhotoSlot({ key: 'loi-' + id, bucket: 'hinh', folder: 'bql/vi-pham', onReady: (p) => setPhoto(p.path) });
   const name = b?.unit ?? list.data?.units.find((u) => u.id === unit)?.name, label = kinds.find((x) => x.key === kind)?.label ?? '', r = hint.data?.record;
   const letter = `Kính gửi Ban Chủ nhiệm ${name ?? 'đơn vị'}, BQL Tuyến phố Thanh niên ghi nhận: ${label.toLowerCase()}${cart ? `, xe số ${cart.cart}` : ''}, lúc ${hmDay(now())}. ${note} ${lv === 'serious' ? 'Gian hàng bị đình chỉ ngay, vụ việc chuyển Trưởng BQL kết luận.' : 'Gian hàng tạm dừng trong buổi này, BQL xem xét trừ điểm thi đua.'}`;
   const alarm = `BÁO KHẨN gửi Đội Bảo vệ và Đoàn Thanh niên, Hội Sinh viên: ${label.toLowerCase()} tại Tuyến phố Thanh niên${cart ? `, xe số ${cart.cart}` : ''}${name ? `, ${name}` : ''}, lúc ${hmDay(now())}. ${note}`;
   return (
-    <Sheet title={kind === 'khong_dang_ky' ? 'Bán không đăng ký' : 'Ghi lỗi'} onClose={onClose} footer={<Button wide look={lv === 'serious' ? 'danger' : 'main'} disabled={!photo && !note.trim()} busy={act.busy && 'Đang ghi…'} onClick={() => act.run(() => call('record_violation', { p_id: id, p_unit: b ? null : unit || null, p_booking: b?.id ?? null, p_kind: kind, p_level: lv, p_note: note, p_photos: photo ? [photo] : [], p_inspection: inspection }), () => { toast('Đã ghi và báo đơn vị'); onClose(); })}>{lv === 'serious' ? 'Đình chỉ và báo Trưởng BQL' : lv === 'repeat' && b ? 'Ghi và tạm dừng gian hàng' : 'Ghi nhận'}</Button>}>
+    <Sheet title={kind === 'khong_dang_ky' ? 'Bán không đăng ký' : 'Ghi lỗi'} onClose={onClose} footer={<Button wide look={lv === 'serious' ? 'danger' : 'main'} disabled={!photo && !note.trim()} busy={up || (act.busy && 'Đang ghi…')} onClick={() => act.run(() => call('record_violation', { p_id: id, p_unit: b ? null : unit || null, p_booking: b?.id ?? null, p_kind: kind, p_level: lv, p_note: note, p_photos: photo ? [photo] : [], p_inspection: inspection }), () => { toast('Đã ghi và báo đơn vị'); onClose(); })}>{lv === 'serious' ? 'Đình chỉ và báo Trưởng BQL' : lv === 'repeat' && b ? 'Ghi và tạm dừng gian hàng' : 'Ghi nhận'}</Button>}>
       <div className="space-y-4">
         <Select label="Lỗi" value={kind} onChange={(e) => { setKind(e.target.value); setLevel(null); }}>{kinds.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</Select>
         {b ? <p className="font-semibold">Xe số {cart!.cart}: {b.unit}</p> : <Select label="Đơn vị, nếu biết" value={unit} onChange={(e) => { setUnit(e.target.value); setLevel(null); }}><option value="">Chưa biết</option>{list.data?.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}

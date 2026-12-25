@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Load, useAct, useRpc } from '../../app/query';
-import { usePhotoSlot } from '../../data/photo';
+import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { Refund } from '../../data/types';
 import { vnd } from '../../domain/money';
@@ -21,10 +21,10 @@ export function Refunds() {
   );
 }
 function RefundSheet({ r, onClose }: { r: Refund; onClose: () => void }) {
-  const act = useAct(), can = useCan(), [amount, setAmount] = useState(String(r.amount)), [note, setNote] = useState(r.note ?? ''), [photo, setPhoto] = useState<string>();
+  const act = useAct(), can = useCan(), [amount, setAmount] = useState(String(r.amount)), [note, setNote] = useState(r.note ?? ''), [photo, setPhoto] = useState<string>(), up = useUploading();
   const slot = usePhotoSlot({ key: 'hoan-' + r.id, bucket: 'minh-chung', folder: 'bql/hoan-phi', maxSide: 1600, onReady: (p) => setPhoto(p.path) }), n = Number(amount) || 0;
   return (
-    <Sheet title={`Hoàn phí ${r.unit}`} onClose={onClose} footer={r.status === 'checking' ? <Button wide busy={act.busy && 'Đang lưu…'} disabled={n === 0 && !note.trim()} onClick={() => act.run(() => call('decide_refund', { p_refund: r.id, p_amount: n, p_note: note || null }), onClose)}>{n ? `Đồng ý hoàn ${vnd(n)}` : 'Không hoàn'}</Button> : r.status === 'pending' && can('fee') ? <div className="flex gap-2"><Button look="plain" className="flex-1" disabled={n === r.amount || act.busy} onClick={() => act.run(() => call('decide_refund', { p_refund: r.id, p_amount: n, p_note: note || null }), onClose)}>Sửa số tiền</Button><Button className="flex-1" disabled={n !== r.amount} busy={act.busy && 'Đang lưu…'} onClick={() => act.run(() => call('mark_refund_done', { p_refund: r.id, p_evidence: photo }), onClose)}>Đã hoàn</Button></div> : undefined}>
+    <Sheet title={`Hoàn phí ${r.unit}`} onClose={onClose} footer={r.status === 'checking' ? <Button wide busy={act.busy && 'Đang lưu…'} disabled={n === 0 && !note.trim()} onClick={() => act.run(() => call('decide_refund', { p_refund: r.id, p_amount: n, p_note: note || null }), onClose)}>{n ? `Đồng ý hoàn ${vnd(n)}` : 'Không hoàn'}</Button> : r.status === 'pending' && can('fee') ? <div className="flex gap-2"><Button look="plain" className="flex-1" disabled={n === r.amount || act.busy} onClick={() => act.run(() => call('decide_refund', { p_refund: r.id, p_amount: n, p_note: note || null }), onClose)}>Sửa số tiền</Button><Button className="flex-1" disabled={n !== r.amount} busy={up || (act.busy && 'Đang lưu…')} onClick={() => act.run(() => call('mark_refund_done', { p_refund: r.id, p_evidence: photo }), onClose)}>Đã hoàn</Button></div> : undefined}>
       <div className="space-y-4"><Rows items={[['Lý do', REASONS[r.reason] ?? r.reason], ['Tiền của đơn', vnd(r.paid)], ['Thực nhận', r.received === null ? 'chưa đối chiếu' : vnd(r.received)], ['Nội dung đã chuyển', r.transfer_text], ['Người phụ trách', `${r.contact_name ?? 'chưa ghi'} ${r.contact_phone ?? ''}`]]} />
         {['checking', 'pending'].includes(r.status) ? <><Input label="Số tiền hoàn" inputMode="numeric" className="num" value={vnd(n)} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} /><Area label="Ghi chú cho đơn vị" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />{r.status === 'pending' && <PhotoField slot={slot} label="Ảnh đã chuyển hoàn (không bắt buộc)" />}{r.status === 'checking' && <Note>Đối chiếu sao kê xem tiền đã về chưa rồi mới chốt số tiền.</Note>}</> : <>{r.note && <p>{r.note}</p>}{r.done_at && <p>Đã hoàn lúc {hmDay(r.done_at)}</p>}{r.evidence_path && <PhotoView bucket="minh-chung" path={r.evidence_path} alt="Ảnh đã hoàn" />}</>}</div>
     </Sheet>

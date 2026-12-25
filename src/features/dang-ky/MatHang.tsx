@@ -2,7 +2,7 @@ import { CopyPlus, Plus, Volume2, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Load, useAct, useMe, useRpc } from '../../app/query';
-import { usePhotoSlot } from '../../data/photo';
+import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { FormOptions, Order } from '../../data/types';
 import { parsePrice, vnd } from '../../domain/money';
@@ -38,9 +38,9 @@ export function Component() {
   const { id = '' } = useParams();
   const opt = useRpc('get_form_options', undefined, { staleTime: 300_000 });
   const saveRef = useRef<() => void>(() => {});
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), up = useUploading();
   return (
-    <OrderStep id={id} at={4} title="Mặt hàng" back="/dang-ky" footer={() => <Button wide busy={busy && 'Đang lưu…'} onClick={() => saveRef.current()}>Tiếp tục đóng phí</Button>}>
+    <OrderStep id={id} at={4} title="Mặt hàng" back="/dang-ky" footer={() => <Button wide busy={up || (busy && 'Đang lưu…')} onClick={() => saveRef.current()}>Tiếp tục đóng phí</Button>}>
       {(o) => <Load q={opt}>{(x) => <ItemForm key={o.id} o={o} opt={x} saveRef={saveRef} setBusy={setBusy} />}</Load>}
     </OrderStep>
   );
@@ -48,9 +48,9 @@ export function Component() {
 
 /** Soạn sẵn trước giờ mở đăng ký. Lưu trên máy này, giữ được xe là tới bước Mặt hàng đã có sẵn */
 export function Prepare() {
-  const opt = useRpc('get_form_options', undefined, { staleTime: 300_000 }), saveRef = useRef<() => void>(() => {});
+  const opt = useRpc('get_form_options', undefined, { staleTime: 300_000 }), saveRef = useRef<() => void>(() => {}), up = useUploading();
   return (
-    <Screen title="Chuẩn bị mặt hàng" back="/" footer={<Button wide onClick={() => saveRef.current()}>Xong</Button>}>
+    <Screen title="Chuẩn bị mặt hàng" back="/" footer={<Button wide busy={up} onClick={() => saveRef.current()}>Xong</Button>}>
       <Note tone="wait">Danh sách lưu trên máy này. Tới giờ mở, giữ được xe là web điền sẵn, bạn chỉ cần xem lại.</Note>
       <Load q={opt}>{(x) => <ItemForm o={null} opt={x} saveRef={saveRef} setBusy={() => {}} />}</Load>
     </Screen>

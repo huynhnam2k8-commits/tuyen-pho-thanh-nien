@@ -1,6 +1,6 @@
 // Rớt mạng giữa chừng, máy chủ nghỉ, đăng xuất từ xa: không mất phần đã làm, không trắng trang.
 import { expect, test } from '@playwright/test';
-import { clean, clock, device, login, reset, sql } from './tro-giup.ts';
+import { clean, clock, device, login, photo, reset, sql } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await reset(); await clock('2026-12-25T13:20'); });
@@ -41,6 +41,19 @@ test('Phiếu kiểm tra điền lúc mất mạng tự gửi khi có mạng', a
   expect(await n()).toBe(before);
   await p.context().setOffline(false);
   await expect.poll(n, { timeout: 15_000 }).toBe(before + 1);
+  await p.context().close();
+});
+
+test('Mạng chậm: ảnh còn đang tải thì nút gửi chờ, phiếu gửi đi không thiếu ảnh', async ({ browser, page }) => {
+  const p = await device(browser, page);
+  await login(p, 'truc@mau.vn'); await p.goto('bql/truc');
+  await p.route('**/storage/v1/object/**', async (r) => { await new Promise((f) => setTimeout(f, 1000)); await r.continue(); });
+  await p.getByRole('button', { name: 'Kiểm tra', exact: true }).first().click();
+  await p.getByRole('button', { name: 'Vắng', exact: true }).click();
+  await p.getByLabel('Ghi chú').fill('Không thấy ai đứng quầy');
+  await p.locator('input[type=file]').first().setInputFiles(await photo(p, 'GIAN TRONG'));
+  await p.getByRole('button', { name: 'Lưu phiếu' }).click();
+  await expect.poll(async () => (await sql(`select cardinality(photo_paths) as anh from public.inspections where note = 'Không thấy ai đứng quầy'`))[0]).toEqual({ anh: 1 });
   await p.context().close();
 });
 

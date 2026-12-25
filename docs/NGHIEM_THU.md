@@ -1,10 +1,23 @@
 # Nghiệm thu bản 1
 
-Ngày 25/12/2026. Máy thử là Postgres 16 thật cộng một máy chủ giả lập nói cùng giao thức với Supabase và GitHub Pages (`tests/e2e/server.ts`). **Chưa mục nào chạy trên Supabase thật, GitHub Pages thật hay điện thoại thật.**
+Ngày 25/12/2026. Máy thử là Postgres thật cộng một máy chủ giả lập nói cùng giao thức với Supabase và GitHub Pages (`tests/e2e/server.ts`). Phần đã chạy trên Supabase và GitHub Pages thật nằm ở bảng ngay dưới. Chưa mục nào chạy trên điện thoại thật.
 
 Cột "Kết quả": Đạt là đã chạy trên máy thử. Còn lại ghi rõ phần chưa làm được.
 
-Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 209 bài luật và cơ sở dữ liệu, 84 bài trình duyệt (42 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng.
+Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 210 bài luật và cơ sở dữ liệu, 86 bài trình duyệt (43 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng. GitHub chạy lại hết các bài này trước mỗi lần đăng.
+
+## Trên Supabase và GitHub Pages thật
+
+| Mục | Kết quả |
+|---|---|
+| Bảng, hàm, quyền ở `tptn` và `tptn-thu` | 127 hàm, 40 bảng, 2 kho ảnh đều riêng tư. Không bảng nào đọc ghi thẳng được, khách gọi được đúng 6 hàm, hàm của máy chủ không ai khác gọi được |
+| Security Advisor của Supabase | 0 lỗi. 125 cảnh báo là 6 hàm cho khách và 119 hàm cho người đã đăng nhập, 40 gợi ý là 40 bảng khóa kín; cả hai loại đều do thiết kế |
+| Hàm `unit-account` | Gọi thật ở `tptn-thu`: xin mở tài khoản, xin trùng tên, chưa đăng nhập mà mở tài khoản, trang web lạ gọi, liên kết kích hoạt sai. Năm trường hợp trả lời đúng |
+| Việc nền mỗi phút | 20 lượt liên tiếp, không lượt nào hỏng |
+| Kho ảnh | Đơn vị ghi được vào thư mục của mình, bị chặn ở thư mục đơn vị khác. Khách không thấy ảnh nào |
+| Phiên đã bị đăng xuất | Bị từ chối |
+| Trang web | Trang chủ lấy dữ liệu từ `tptn`. Mở thẳng `/xe/1/` tới `/xe/6/`, `/m/`, `/kich-hoat/`, `/noi-quy/`, `/dang-nhap/` ra mã 200, đường dẫn sai ra 404 |
+| Chưa chạy thật | Đăng nhập, mã hai lớp, tải ảnh, sơ đồ tự đổi giữa hai máy, 200 đơn vị cùng lúc. Cần tài khoản quản trị đầu tiên |
 
 ## Số đo ở mục 19.1
 
@@ -115,7 +128,7 @@ LCP nằm sát mức. Đo bằng cách bóp mạng và CPU thật thay cho mô p
 | Mã màu lấy từ biến | Đạt. Trang người mua không tải chung tệp màu nên chép lại, có bài thử giữ khớp |
 | Mù màu, đen trắng | Đạt, xem bằng giả lập của Chrome |
 | Đọc ngoài nắng | **Chưa thử.** Tương phản chữ đạt mức AA |
-| Mở thẳng các đường dẫn, mã 200 | Đạt trên máy thử. Mở lại trên GitHub |
+| Mở thẳng các đường dẫn, mã 200 | Đạt trên GitHub Pages |
 | Cài lên Android, iPhone | Chrome báo đủ điều kiện cài. **Chưa cài trên máy thật** |
 | Máy chủ tạm dừng thì báo "Web đang tạm nghỉ" | Đạt |
 | 6 xe thấy trọn ở 390×844 | Đạt |
@@ -124,7 +137,7 @@ LCP nằm sát mức. Đo bằng cách bóp mạng và CPU thật thay cho mô p
 | 200 đơn vị trong 10 giây | Đạt: 41 xe trống được giữ đủ, không trùng, không mất. Chưa chạy trên Supabase |
 | Không lỗi TypeScript, console sạch, đủ trạng thái | Đạt |
 
-Ngoài danh sách, đã thử thêm: phóng chữ 200% trên mọi màn không mất chữ, dự án trống như ngày đầu tạo quản trị bằng đúng câu SQL trong hướng dẫn, phiên bị đăng xuất từ xa hết tác dụng ngay.
+Ngoài danh sách, đã thử thêm: chạy lại các bài với mỗi lượt gọi máy chủ trễ 0,12 đến 0,45 giây, phóng chữ 200% trên mọi màn không mất chữ, dự án trống như ngày đầu tạo quản trị bằng đúng câu SQL trong hướng dẫn, phiên bị đăng xuất từ xa hết tác dụng ngay.
 
 ## Việc của BQL trước khi mở
 

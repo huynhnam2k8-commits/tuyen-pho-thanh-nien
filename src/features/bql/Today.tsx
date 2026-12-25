@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Load, useAct, useMe, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
-import { usePhotoSlot } from '../../data/photo';
+import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { FieldTask, StaffToday } from '../../data/types';
 import { holidayOf } from '../../domain/holiday';
@@ -63,10 +63,10 @@ function Holidays({ d }: { d: StaffToday }) {
 function TaskSheet({ x, staff, onClose }: { x: FieldTask | null; staff: StaffToday['staff']; onClose: () => void }) {
   const act = useAct();
   const [f, setF] = useState({ id: x?.id ?? crypto.randomUUID(), title: x?.title ?? '', due: x?.due_at ? toLocalInput(x.due_at) : '', who: x?.assignee ?? '', note: x?.note ?? '', photo: x?.photo_path ?? null });
-  const slot = usePhotoSlot({ key: 'viec-' + f.id, bucket: 'hinh', folder: 'bql/viec', onReady: (p) => setF((y) => ({ ...y, photo: p.path })) });
+  const up = useUploading(), slot = usePhotoSlot({ key: 'viec-' + f.id, bucket: 'hinh', folder: 'bql/viec', onReady: (p) => setF((y) => ({ ...y, photo: p.path })) });
   const save = (done: boolean) => act.run(() => call('save_field_task', { p_id: f.id, p_title: f.title, p_due: f.due ? fromLocalInput(f.due) : null, p_assignee: f.who || null, p_note: f.note, p_done: done, p_photo: f.photo }), onClose);
   return (
-    <Sheet title={x ? 'Việc tại chỗ' : 'Thêm việc'} onClose={onClose} footer={<div className="flex gap-2"><Button look="plain" className="flex-1" disabled={!f.title.trim()} busy={act.busy && '…'} onClick={() => void save(!!x?.done_at)}>Lưu</Button>{x && <Button className="flex-1" busy={act.busy && '…'} onClick={() => void save(!x.done_at)}>{x.done_at ? 'Mở lại việc' : 'Đã xong'}</Button>}</div>}>
+    <Sheet title={x ? 'Việc tại chỗ' : 'Thêm việc'} onClose={onClose} footer={<div className="flex gap-2"><Button look="plain" className="flex-1" disabled={!f.title.trim()} busy={up || (act.busy && '…')} onClick={() => void save(!!x?.done_at)}>Lưu</Button>{x && <Button className="flex-1" busy={up || (act.busy && '…')} onClick={() => void save(!x.done_at)}>{x.done_at ? 'Mở lại việc' : 'Đã xong'}</Button>}</div>}>
       <div className="space-y-4"><Input label="Việc gì" value={f.title} maxLength={200} onChange={(e) => setF({ ...f, title: e.target.value })} /><Input label="Lúc nào" type="datetime-local" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /><Select label="Ai nhận" value={f.who} onChange={(e) => setF({ ...f, who: e.target.value })}><option value="">Chưa có</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select><Area label="Ghi chú" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />{x?.photo_path && <PhotoView path={x.photo_path} alt="Ảnh việc tại chỗ" />}<PhotoField slot={slot} camera label="Ảnh (không bắt buộc)" /></div>
     </Sheet>
   );

@@ -4,7 +4,7 @@ import site from '../../../site.json';
 import { Load, qc, showError, useAct, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
 import { AppError } from '../../data/errors';
-import { usePhotoSlot } from '../../data/photo';
+import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { AffectedSlot, CartPlace, CartsAdmin, Damage } from '../../data/types';
 import { vnd } from '../../domain/money';
@@ -61,8 +61,8 @@ function DamageSheet({ d, onOut, onClose }: { d: Damage; onOut: (cart: number) =
   );
 }
 function NewDamage({ onClose }: { onClose: () => void }) {
-  const act = useAct(), [f, setF] = useState({ cart: '1', part: '', text: '' }), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID()), slot = usePhotoSlot({ key: 'hong-bql', bucket: 'hinh', folder: 'bql/hong', onReady: (p) => setPhoto(p.path) });
-  return <Sheet title="Ghi chỗ hỏng" onClose={onClose} footer={<Button wide disabled={!f.part.trim()} busy={act.busy && 'Đang lưu…'} onClick={() => act.run(() => call('report_damage', { p_id: id, p_booking: null, p_cart: f.cart ? Number(f.cart) : null, p_part: f.part, p_description: f.text, p_photos: photo ? [photo] : [] }), () => { slot.clear(); onClose(); })}>Lưu</Button>}><div className="space-y-4"><Select label="Hỏng gì" value={f.cart} onChange={(e) => setF({ ...f, cart: e.target.value })}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>Xe số {n}</option>)}<option value="">Cơ sở vật chất</option></Select><Input label="Bộ phận" value={f.part} maxLength={80} onChange={(e) => setF({ ...f, part: e.target.value })} /><PhotoField slot={slot} camera label="Chụp chỗ hỏng" /><Area label="Mô tả" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></div></Sheet>;
+  const act = useAct(), [f, setF] = useState({ cart: '1', part: '', text: '' }), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID()), up = useUploading(), slot = usePhotoSlot({ key: 'hong-bql', bucket: 'hinh', folder: 'bql/hong', onReady: (p) => setPhoto(p.path) });
+  return <Sheet title="Ghi chỗ hỏng" onClose={onClose} footer={<Button wide disabled={!f.part.trim()} busy={up || (act.busy && 'Đang lưu…')} onClick={() => act.run(() => call('report_damage', { p_id: id, p_booking: null, p_cart: f.cart ? Number(f.cart) : null, p_part: f.part, p_description: f.text, p_photos: photo ? [photo] : [] }), () => { slot.clear(); onClose(); })}>Lưu</Button>}><div className="space-y-4"><Select label="Hỏng gì" value={f.cart} onChange={(e) => setF({ ...f, cart: e.target.value })}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>Xe số {n}</option>)}<option value="">Cơ sở vật chất</option></Select><Input label="Bộ phận" value={f.part} maxLength={80} onChange={(e) => setF({ ...f, part: e.target.value })} /><PhotoField slot={slot} camera label="Chụp chỗ hỏng" /><Area label="Mô tả" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></div></Sheet>;
 }
 /** Sáu mã khổ A6. Mã in ra chứa nguyên địa chỉ web nên phải chốt địa chỉ rồi mới in. */
 function Stickers({ onClose }: { onClose: () => void }) {

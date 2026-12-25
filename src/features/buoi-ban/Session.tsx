@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { Load, refresh, useAct, useMe, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
-import { usePhotoSlot } from '../../data/photo';
+import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { MyBookingFull } from '../../data/types';
 import { vnd } from '../../domain/money';
@@ -57,7 +57,7 @@ function Body({ b }: { b: MyBookingFull }) {
 
 function Receive({ b, early }: { b: MyBookingFull; early: boolean }) {
   const act = useAct(), { data: me } = useMe();
-  const [cond, setCond] = useState<'ok' | 'damaged' | null>(b.handover?.condition ?? null), [note, setNote] = useState(b.handover?.note ?? ''), [photo, setPhoto] = useState<string>(), [seen, setSeen] = useState<number | null>(null), [scan, setScan] = useState(false);
+  const [cond, setCond] = useState<'ok' | 'damaged' | null>(b.handover?.condition ?? null), [note, setNote] = useState(b.handover?.note ?? ''), [photo, setPhoto] = useState<string>(), [seen, setSeen] = useState<number | null>(null), [scan, setScan] = useState(false), up = useUploading();
   const slot = usePhotoSlot({ key: 'nhan-' + b.id, bucket: 'hinh', folder: `${me!.unit!.id}/${b.id}`, onReady: (p) => setPhoto(p.path) });
   const wrong = seen !== null && seen !== b.cart;
   return (
@@ -71,7 +71,7 @@ function Receive({ b, early }: { b: MyBookingFull; early: boolean }) {
         {wrong && <Note tone="bad"><b>Đây là xe số {seen}, của bạn là xe số {b.cart}.</b> Trả lại chỗ cũ và lấy đúng xe nhé.</Note>}
         <Choice label="Xe có hư chỗ nào không?" value={cond} options={[['ok', 'Bình thường'], ['damaged', 'Có hư']]} onChange={setCond} />
         {cond === 'damaged' && <><PhotoField slot={slot} camera label="Chụp chỗ hư" /><Input label="Hư chỗ nào" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} hint="Ghi trước khi dùng thì sau này không phải đền phần hư có sẵn" /></>}
-        <Button wide disabled={seen !== b.cart || !cond || (cond === 'damaged' && !photo)} busy={act.busy && 'Đang lưu…'} onClick={() => act.run(() => call('receive_cart', { p_booking: b.id, p_cart_seen: seen, p_condition: cond, p_photo: photo, p_note: note }), 'Đã ghi nhận xe')}>Đã nhận xe số {b.cart}</Button>
+        <Button wide disabled={seen !== b.cart || !cond || (cond === 'damaged' && !photo)} busy={up || (act.busy && 'Đang lưu…')} onClick={() => act.run(() => call('receive_cart', { p_booking: b.id, p_cart_seen: seen, p_condition: cond, p_photo: photo, p_note: note }), 'Đã ghi nhận xe')}>Đã nhận xe số {b.cart}</Button>
       </>}
       {scan && <ScanSheet onClose={() => setScan(false)} onCart={(n) => { setSeen(n); setScan(false); }} />}
     </>
@@ -116,7 +116,7 @@ function Setup({ b }: { b: MyBookingFull }) {
 function Finish({ b }: { b: MyBookingFull }) {
   const act = useAct(), { data: me } = useMe(), folder = `${me!.unit!.id}/${b.id}`;
   const redo = b.report?.review === 'bad', sent = !!b.report?.submitted_at && !redo;
-  const [clean, setClean] = useState<string>(), [cart, setCart] = useState<string>(), [cond, setCond] = useState<'ok' | 'damaged' | null>(null), [util, setUtil] = useState<'ok' | 'issue' | 'unused' | null>(null), [ok, setOk] = useState(false), [note, setNote] = useState(''), [tried, setTried] = useState(false), [broken, setBroken] = useState(false);
+  const [clean, setClean] = useState<string>(), [cart, setCart] = useState<string>(), [cond, setCond] = useState<'ok' | 'damaged' | null>(null), [util, setUtil] = useState<'ok' | 'issue' | 'unused' | null>(null), [ok, setOk] = useState(false), [note, setNote] = useState(''), [tried, setTried] = useState(false), [broken, setBroken] = useState(false), up = useUploading();
   const s1 = usePhotoSlot({ key: 'sach-' + b.id, bucket: 'hinh', folder, onReady: (p) => setClean(p.path) }), s2 = usePhotoSlot({ key: 'tra-' + b.id, bucket: 'hinh', folder, onReady: (p) => setCart(p.path) });
   if (sent) return <><Note tone={b.report!.is_late ? 'warn' : 'ok'}>Đã nộp báo cáo lúc {hm(b.report!.submitted_at!)}{b.report!.is_late && ', nộp trễ'}. {b.report!.review === 'ok' ? 'BQL đã xem: đạt.' : 'Chờ BQL xem.'}</Note><div className="flex gap-3"><PhotoView path={b.report!.clean_photo_path} alt="Mặt bằng đã dọn" className="size-28" /><PhotoView path={b.report!.cart_photo_path} alt="Xe đã trả" className="size-28" /></div></>;
   const early = now() < Date.parse(b.ends_at) && !b.suspended_at;
@@ -133,7 +133,7 @@ function Finish({ b }: { b: MyBookingFull }) {
       <Input label={util === 'issue' ? 'Sự cố gì' : 'Ghi chú (nếu cần)'} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} error={tried && util === 'issue' && !note.trim() && 'Ghi rõ sự cố'} />
       <Tick checked={ok} onChange={(e) => setOk(e.target.checked)}><b className="font-semibold">Đã dọn sạch và trả xe về kho</b></Tick>
       {tried && !ok && <p role="alert" className="text-note font-semibold text-bad-ink">Đơn vị tự tick ô này sau khi đã làm xong</p>}
-      <Button wide busy={act.busy && 'Đang gửi…'} onClick={send}>Gửi báo cáo</Button>
+      <Button wide busy={up || (act.busy && 'Đang gửi…')} onClick={send}>Gửi báo cáo</Button>
       {broken && <BrokenSheet b={b} onClose={() => setBroken(false)} />}
     </>
   );
@@ -142,10 +142,10 @@ function Finish({ b }: { b: MyBookingFull }) {
 const PARTS = ['Bánh xe', 'Mái, bảng hiệu', 'Mặt bàn', 'Thùng xe', 'Khung, tay đẩy', 'Đèn, điện trên xe', 'Khác'];
 function BrokenSheet({ b, onClose }: { b: MyBookingFull; onClose: () => void }) {
   const act = useAct(), { data: me } = useMe();
-  const [what, setWhat] = useState<'xe' | 'truong'>('xe'), [part, setPart] = useState(''), [text, setText] = useState(''), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID());
+  const [what, setWhat] = useState<'xe' | 'truong'>('xe'), [part, setPart] = useState(''), [text, setText] = useState(''), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID()), up = useUploading();
   const slot = usePhotoSlot({ key: 'hong-' + b.id, bucket: 'hinh', folder: `${me!.unit!.id}/${b.id}`, onReady: (p) => setPhoto(p.path) });
   return (
-    <Sheet title="Báo hỏng" onClose={onClose} footer={<Button wide disabled={!part || text.trim().length < 3} busy={act.busy && 'Đang gửi…'} onClick={() => act.run(() => call('report_damage', { p_id: id, p_booking: b.id, p_cart: what === 'xe' ? b.cart : null, p_part: part, p_description: text, p_photos: photo ? [photo] : [] }), () => { slot.clear(); onClose(); })}>Báo BQL ngay</Button>}>
+    <Sheet title="Báo hỏng" onClose={onClose} footer={<Button wide disabled={!part || text.trim().length < 3} busy={up || (act.busy && 'Đang gửi…')} onClick={() => act.run(() => call('report_damage', { p_id: id, p_booking: b.id, p_cart: what === 'xe' ? b.cart : null, p_part: part, p_description: text, p_photos: photo ? [photo] : [] }), () => { slot.clear(); onClose(); })}>Báo BQL ngay</Button>}>
       <div className="space-y-4">
         <Choice label="Hỏng gì?" value={what} options={[['xe', `Xe số ${b.cart}`], ['truong', 'Cơ sở vật chất']]} onChange={(v) => { setWhat(v); setPart(''); }} />
         {what === 'xe' ? <Choice label="Bộ phận" value={part || null} options={PARTS.map((p) => [p, p])} onChange={setPart} /> : <Input label="Hỏng cái gì" value={part} maxLength={80} placeholder="Ổ điện, đèn, mặt đường, cây xanh…" onChange={(e) => setPart(e.target.value)} />}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { backend, retrying } from './repository';
 import type { Bucket } from './backend';
 import { AppError } from './errors';
@@ -39,12 +39,20 @@ const idb = <T,>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBReques
 
 export interface PhotoSlot { state: 'empty' | 'working' | 'uploading' | 'ready' | 'failed'; percent: number; photo: Photo | null; error: unknown; pick(f: File | undefined): void; retry(): void; clear(): void }
 
+/* Các ô ảnh đang tải trên màn hình */
+const going = new Set<object>(), ears = new Set<() => void>();
+const listen = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
+const mark = (me: object, on: boolean) => { if (on) going.add(me); else going.delete(me); ears.forEach((f) => f()); };
+/** Chữ cho nút gửi khi còn ảnh đang tải, để không gửi đi mà thiếu ảnh. Mất mạng thì không chờ: phiếu kiểm tra lưu được với ghi chú thay ảnh. */
+export const useUploading = () => useSyncExternalStore(listen, () => going.size > 0 && navigator.onLine) && 'Đang tải ảnh…';
+
 /** Một ô ảnh: chọn, nén, giữ trên máy, tải lên có tiến trình, tự thử lại. folder: '{đơn vị}/{đơn}' */
 export function usePhotoSlot(opt: { key: string; bucket: Bucket; folder: string; maxSide?: number; /** Trả Promise thì ảnh còn giữ trên máy tới khi xong, lỗi thì bấm Thử lại được */ onReady?: (p: Photo) => unknown }): PhotoSlot {
   const [s, set] = useState<Pick<PhotoSlot, 'state' | 'percent' | 'photo' | 'error'>>({ state: 'empty', percent: 0, photo: null, error: null });
   const ready = useRef(opt.onReady);
   ready.current = opt.onReady;
-  const saved = useRef<Saved | null>(null);
+  const saved = useRef<Saved | null>(null), busy = s.state === 'working' || s.state === 'uploading';
+  useEffect(() => { if (!busy) return; const me = {}; mark(me, true); return () => mark(me, false); }, [busy]);
 
   const send = async () => {
     const x = saved.current;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Load, useAct, useMe, useRpc, useWeekMap } from '../../app/query';
 import { now } from '../../data/clock';
-import { usePhotoSlot } from '../../data/photo';
+import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { Booking, Order } from '../../data/types';
 import { vnd } from '../../domain/money';
@@ -82,10 +82,10 @@ export function SlotPicker({ weekId, value, onPick }: { weekId: string; value: {
 }
 function ComplaintSheet({ o, onClose }: { o: Order; onClose: () => void }) {
   const act = useAct(), { data: me } = useMe();
-  const [reason, setReason] = useState(''), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID());
+  const [reason, setReason] = useState(''), [photo, setPhoto] = useState<string>(), [id] = useState(() => crypto.randomUUID()), up = useUploading();
   const slot = usePhotoSlot({ key: 'phan-anh-' + o.id, bucket: 'hinh', folder: `${me!.unit!.id}/phan-anh`, onReady: (p) => setPhoto(p.path) });
   return (
-    <Sheet title="Phản ánh kết quả" onClose={onClose} footer={<Button wide disabled={reason.trim().length < 5} busy={act.busy && 'Đang gửi…'} onClick={() => act.run(() => call('file_complaint', { p_id: id, p_order: o.id, p_reason: reason, p_photo: photo }), onClose)}>Gửi phản ánh</Button>}>
+    <Sheet title="Phản ánh kết quả" onClose={onClose} footer={<Button wide disabled={reason.trim().length < 5} busy={up || (act.busy && 'Đang gửi…')} onClick={() => act.run(() => call('file_complaint', { p_id: id, p_order: o.id, p_reason: reason, p_photo: photo }), onClose)}>Gửi phản ánh</Button>}>
       <div className="space-y-4"><p>Đơn {o.code}, nhận phản ánh tới {hmDay(o.complaint_until)}. Hai đơn vị tranh nhau một chỗ thì ai nộp minh chứng hợp lệ sớm hơn được ưu tiên, theo giờ máy chủ.</p><Area label="Kết quả sai chỗ nào" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} /><PhotoField slot={slot} label="Ảnh kèm theo (không bắt buộc)" /></div>
     </Sheet>
   );

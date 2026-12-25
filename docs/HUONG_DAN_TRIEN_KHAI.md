@@ -4,6 +4,8 @@ Từ tài khoản Supabase trống và kho GitHub trống tới lúc web chạy,
 
 Không gửi mật khẩu, secret key hay số tài khoản nhận phí cho ai qua chat, kể cả cho công cụ AI. Chỗ nào cần thì tự bạn gõ.
 
+Tới tối 25/12/2026 đã xong mục 2, 3, 6 và phần lớn mục 1, 4. Còn lại là việc chỉ chủ tài khoản làm được: bật xác thực hai lớp cho Supabase và GitHub, mời người thứ hai làm *Owner* (mục 1), tạo quản trị đầu tiên (mục 5) và điền thiết lập (mục 7).
+
 ## 1. Tạo hai dự án Supabase
 
 1. Đăng nhập supabase.com bằng tài khoản mới lập cho Tuyến phố Thanh niên. Nhìn danh sách dự án: thấy dự án của web khác là đang ở nhầm tài khoản, đăng xuất rồi vào lại.
@@ -34,6 +36,8 @@ select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace
 
 Báo thiếu `cron.job` thì vào *Database*, *Extensions*, bật `pg_cron`, rồi chạy lại đoạn `do $$ ... pg_cron ... $$` ở tệp số 7.
 
+*Advisors*, *Security Advisor* báo 0 lỗi, 125 cảnh báo, 40 gợi ý là đúng thiết kế: cảnh báo là 125 quyền gọi hàm cố ý mở, gợi ý là 40 bảng khóa kín, chỉ đọc được qua hàm. Khác các số này thì tìm hiểu trước khi mở web.
+
 ## 3. Đưa hàm mở tài khoản lên
 
 Hàm `unit-account` tạo tài khoản và liên kết kích hoạt. Nó là chỗ duy nhất dùng secret key, và Supabase tự đưa khóa đó vào, bạn không phải chép.
@@ -44,6 +48,12 @@ Hàm `unit-account` tạo tài khoản và liên kết kích hoạt. Nó là ch�
 4. Riêng `tptn-thu`: *Edge Functions*, *Secrets*, thêm `EXTRA_ORIGINS` = `http://localhost:5173` để thử trên máy mình.
 
 Có máy cài Node thì một lệnh là đủ: `npx supabase functions deploy unit-account --no-verify-jwt`.
+
+Hai dự án hiện dùng cách gọn hơn bước 2: `index.ts` chỉ có một dòng trỏ về mã trong kho, ghim đúng một lần đẩy. Khi sửa hàm, thay dãy 40 ký tự bằng mã của lần đẩy mới rồi *Deploy* lại:
+
+```ts
+import 'https://raw.githubusercontent.com/huynhnam2k8-commits/tuyen-pho-thanh-nien/c4e26ad5de29b0895f0ed5f9a3af93f2b96d8722/supabase/functions/unit-account/index.ts';
+```
 
 ## 4. Cài phần đăng nhập
 
