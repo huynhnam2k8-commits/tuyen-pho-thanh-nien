@@ -41,6 +41,7 @@ test('Mã dán trên xe và các trang mở thẳng trả mã 200; tải lại �
   await login(page, 'SONGHAU');
   await page.goto('don/');
   await page.getByRole('link', { name: /D014|Xe số 2, sáng Thứ Hai/ }).first().click();
+  await page.waitForURL(/\/don\/[0-9a-f-]{36}$/);
   const url = page.url();
   await page.reload();                                                  // GitHub trả 404.html, web vẫn mở đúng đơn
   expect(page.url()).toBe(url);
