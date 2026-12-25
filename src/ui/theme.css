@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/* Be Vietnam Pro, giấy phép OFL, chỉ hai bộ ký tự Latin và tiếng Việt */
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-display: swap; src: url("./fonts/bvp-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-display: swap; src: url("./fonts/bvp-latin-600.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-display: swap; src: url("./fonts/bvp-latin-800.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-display: swap; src: url("./fonts/bvp-vietnamese-400.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-display: swap; src: url("./fonts/bvp-vietnamese-600.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-display: swap; src: url("./fonts/bvp-vietnamese-800.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+
+/* Bộ màu duy nhất của web. Nơi khác chỉ gọi tên biến, không gõ mã màu. */
+:root {
+  color-scheme: light;
+  --blue: #0B62F0;
+  --blue-deep: #0A4FC4;
+  --sun: #FFD02E;
+  --coral: #FF7A59;
+  --red: #D9142B;
+  --morning: #FFF3C4;
+  --afternoon: #FFE0D6;
+  --sky: #F1F8FF;
+  --card: #FFFFFF;
+  --line: #C9DDF3;
+  --ink: #14213A;
+  --ink-2: #465268;
+  --road: #FFE49A;
+  --cart-on: #17B35C;  --cart-on-deep: #0A7D3C;  --cart-on-soft: #D6F5E1;
+  --cart-off: #A7B0BA; --cart-off-soft: #C7CED6; --cart-off-line: #66717D;
+  --wait-ink: #0A4FC4; --wait: #DCEBFF;
+  --warn-ink: #6B4300; --warn: #FFF0B3;
+  --ok-ink: #0B6330;   --ok: #D6F5E1;
+  --bad-ink: #A80F22;  --bad: #FFE1E4;
+  --mute-ink: #44506A; --mute: #E8EDF3;
+  --qr: #000000;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: var(--card);
+  --color-blue: var(--blue);
+  --color-blue-deep: var(--blue-deep);
+  --color-sun: var(--sun);
+  --color-coral: var(--coral);
+  --color-red: var(--red);
+  --color-morning: var(--morning);
+  --color-afternoon: var(--afternoon);
+  --color-sky: var(--sky);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-road: var(--road);
+  --color-wait: var(--wait); --color-wait-ink: var(--wait-ink);
+  --color-warn: var(--warn); --color-warn-ink: var(--warn-ink);
+  --color-ok: var(--ok);     --color-ok-ink: var(--ok-ink);
+  --color-bad: var(--bad);   --color-bad-ink: var(--bad-ink);
+  --color-mute: var(--mute); --color-mute-ink: var(--mute-ink);
+  --color-cart-on: var(--cart-on); --color-cart-off: var(--cart-off);
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --text-*: initial;
+  --text-note: 13px;  --text-note--line-height: 1.4;
+  --text-sm: 14px;    --text-sm--line-height: 1.45;
+  --text-base: 16px;  --text-base--line-height: 1.5;
+  --text-lg: 18px;    --text-lg--line-height: 1.35;
+  --text-title: 24px; --text-title--line-height: 1.25;
+  --text-hero: 36px;  --text-hero--line-height: 1.2;
+  --radius-btn: 14px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --ease-out: var(--ease);
+}
+
+@layer base {
+  html { height: 100%; -webkit-text-size-adjust: 100%; }
+  body { min-height: 100%; margin: 0; background: var(--sky); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+  #root { height: 100dvh; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, a, label, summary { touch-action: manipulation; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+  input, select, textarea { font: inherit; color: inherit; }
+  ::selection { background: var(--sun); }
+}
+
+@layer components {
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Mái hiên: mép dưới của đầu trang vàng */
+  .awning { position: relative; background: var(--sun); }
+  .awning::after { content: ""; position: absolute; inset: 100% 0 auto; height: 11px; background: radial-gradient(circle at 12px 0, var(--sun) 11px, transparent 11.5px) 0 0 / 24px 11px repeat-x; pointer-events: none; }
+
+  /* Chiếc xe: màu là trạng thái */
+  .cart { --body: var(--cart-off); --roof: var(--cart-off-soft); --deep: var(--cart-off-line); --edge: var(--cart-off-line); --goods: transparent; --num: var(--ink); }
+  .cart[data-on="1"] { --body: var(--cart-on); --roof: var(--cart-on-deep); --deep: var(--cart-on-deep); --edge: var(--cart-on-deep); --goods: var(--cart-on-soft); --num: var(--card); }
+  .cart * { transition: fill 200ms, stroke 200ms; }
+
+  .street { display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); grid-template-rows: auto repeat(3, minmax(0, 1fr)) auto; column-gap: 6px; }
+  .street-road { grid-column: 2; grid-row: 1 / -1; background: var(--road); position: relative; }
+  .street-road::before { content: ""; position: absolute; inset: 0 calc(50% - 2px); background: repeating-linear-gradient(var(--card) 0 16px, transparent 16px 30px); }
+  .street-end { grid-column: 1 / -1; z-index: 1; }
+  .street-end[data-at="start"] { grid-row: 1; }
+  .street-end[data-at="end"] { grid-row: 5; }
+  .stall { grid-row: calc(var(--p) + 1); grid-column: 1; }
+  .stall[data-side="B"] { grid-column: 3; }
+
+  @media (min-width: 1024px) {
+    .street { grid-template-columns: auto repeat(3, minmax(0, 1fr)) auto; grid-template-rows: auto 76px auto; column-gap: 12px; row-gap: 6px; }
+    .street-road { grid-row: 2; grid-column: 1 / -1; }
+    .street-road::before { inset: calc(50% - 2px) 0; background: repeating-linear-gradient(90deg, var(--card) 0 16px, transparent 16px 30px); }
+    .street-end { grid-row: 2; align-self: stretch; }
+    .street-end[data-at="start"] { grid-column: 1; grid-row: 2; }
+    .street-end[data-at="end"] { grid-column: 5; grid-row: 2; }
+    .stall { grid-column: calc(var(--p) + 1); grid-row: 1; }
+    .stall[data-side="B"] { grid-column: calc(var(--p) + 1); grid-row: 3; }
+  }
+
+  dialog.sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: 88dvh; padding: 0; border: 0; background: var(--card); color: var(--ink); border-radius: 24px 24px 0 0; overflow: visible; }
+  dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in 220ms var(--ease); }
+  dialog.sheet::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); animation: fade-in 200ms; }
+  @media (min-width: 768px) { dialog.sheet { inset: 0; margin: auto; height: fit-content; border-radius: 24px; } }
+
+  .roll-in { animation: roll-in 700ms var(--ease) both; }
+  .bloom { animation: fade-in 220ms 620ms both; }
+  .skeleton { background: var(--mute); border-radius: 10px; animation: pulse 1.1s ease-in-out infinite alternate; }
+  @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes pulse { to { opacity: 0.5; } }
+  @keyframes roll-in { from { transform: translateX(-110vw); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  .roll-in { animation-name: fade-in; animation-duration: 200ms !important; }
+}
+
+/* In bảng giá A4 và mã QR dán xe A6 */
+@media print {
+  html, body, #root { height: auto; background: var(--card); }
+  body.printing > #root { display: none; }
+  .print-only { display: block !important; }
+}
+@media screen { .print-only { display: none; } }

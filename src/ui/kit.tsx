@@ -1,0 +1,204 @@
+import { Check as CheckIcon, ChevronLeft, CircleAlert, RotateCw, X, type LucideIcon } from 'lucide-react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { now } from '../data/clock';
+import { left } from '../domain/time';
+import { Cart } from './Cart';
+
+/* ---------- Nút ---------- */
+type Look = 'main' | 'plain' | 'danger' | 'text' | 'sun';
+const LOOKS: Record<Look, string> = {
+  main: 'bg-blue text-white active:bg-blue-deep',
+  plain: 'bg-card text-ink border-[1.5px] border-line active:bg-sky',
+  danger: 'bg-red text-white',
+  text: 'text-blue-deep underline-offset-4 hover:underline',
+  sun: 'bg-sun text-ink',
+};
+const btn = (look: Look, small?: boolean, wide?: boolean) =>
+  `inline-flex items-center justify-center gap-2 rounded-btn text-center font-semibold transition-transform duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 ${small ? 'min-h-11 px-3.5 py-1.5 text-sm' : 'min-h-[52px] px-5 py-2'} ${wide ? 'w-full' : ''} ${LOOKS[look]}`;
+
+export function Button({ look = 'main', small, wide, busy, icon: Icon, className = '', children, ...rest }: ComponentProps<'button'> & { look?: Look; small?: boolean; wide?: boolean; busy?: string | false; icon?: LucideIcon }) {
+  return (
+    <button type="button" {...rest} disabled={rest.disabled || !!busy} aria-busy={!!busy || undefined} className={`${btn(look, small, wide)} ${className}`}>
+      {Icon && <Icon size={small ? 18 : 20} aria-hidden />}{busy || children}
+    </button>
+  );
+}
+export function LinkButton({ look = 'main', small, wide, icon: Icon, className = '', children, ...rest }: ComponentProps<typeof Link> & { look?: Look; small?: boolean; wide?: boolean; icon?: LucideIcon }) {
+  return <Link {...rest} className={`${btn(look, small, wide)} ${className}`}>{Icon && <Icon size={small ? 18 : 20} aria-hidden />}{children}</Link>;
+}
+export function IconButton({ icon: Icon, label, ...rest }: ComponentProps<'button'> & { icon: LucideIcon; label: string }) {
+  return <button type="button" aria-label={label} title={label} {...rest} className={`grid size-11 shrink-0 place-items-center rounded-full text-ink active:bg-line disabled:opacity-40 ${rest.className ?? ''}`}><Icon size={22} aria-hidden /></button>;
+}
+
+/* ---------- Khối ---------- */
+export const Card = ({ className = '', ...p }: ComponentProps<'section'>) => <section {...p} className={`rounded-card border border-line bg-card p-4 ${className}`} />;
+export const H2 = ({ children, right }: { children: ReactNode; right?: ReactNode }) => <div className="mb-2 flex min-h-8 items-center justify-between gap-3"><h2 className="text-lg font-semibold">{children}</h2>{right}</div>;
+
+export type Tone = 'wait' | 'warn' | 'ok' | 'bad' | 'mute';
+const TONES: Record<Tone, string> = { wait: 'bg-wait text-wait-ink', warn: 'bg-warn text-warn-ink', ok: 'bg-ok text-ok-ink', bad: 'bg-bad text-bad-ink', mute: 'bg-mute text-mute-ink' };
+export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-note font-semibold ${TONES[tone]}`}>{children}</span>;
+export const Note = ({ tone = 'warn', icon: Icon = CircleAlert, children }: { tone?: Tone; icon?: LucideIcon; children: ReactNode }) => (
+  <div className={`flex gap-2.5 rounded-btn px-3.5 py-3 text-sm ${TONES[tone]}`}><Icon size={18} className="mt-0.5 shrink-0" aria-hidden /><div className="min-w-0 [&_a]:font-semibold [&_a]:underline">{children}</div></div>
+);
+export function Rows({ items }: { items: [ReactNode, ReactNode][] }) {
+  return <dl className="divide-y divide-line">{items.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-ink-2">{k}</dt><dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>;
+}
+export const Chip = ({ on, tone, className = '', ...p }: ComponentProps<'button'> & { on?: boolean; tone?: 'morning' | 'afternoon' }) => (
+  <button type="button" aria-pressed={on} {...p} className={`min-h-11 shrink-0 rounded-btn border-[1.5px] px-3.5 py-1.5 text-sm font-semibold transition-transform duration-150 active:scale-[0.97] disabled:opacity-45 ${on ? 'border-blue bg-blue text-white' : `border-line ${tone === 'morning' ? 'bg-morning' : tone === 'afternoon' ? 'bg-afternoon' : 'bg-card'} text-ink`} ${className}`} />
+);
+
+/* ---------- Ô nhập ---------- */
+const box = 'w-full min-h-12 rounded-btn border-[1.5px] border-line bg-card px-3.5 py-2.5 text-base outline-none focus:border-blue aria-[invalid=true]:border-red placeholder:text-ink-2';
+type FieldProps = { label: ReactNode; hint?: ReactNode; error?: string | false | null; hideLabel?: boolean };
+function useField({ hint, error }: FieldProps) {
+  const id = useId();
+  return { id, aria: { id, 'aria-invalid': !!error || undefined, 'aria-describedby': hint || error ? id + 'd' : undefined } };
+}
+function Frame({ id, label, hint, error, hideLabel, children }: FieldProps & { id: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1 block text-sm font-semibold'}>{label}</label>
+      {children}
+      {(hint || error) && <p id={id + 'd'} role={error ? 'alert' : undefined} className={`mt-1 text-note ${error ? 'font-semibold text-bad-ink' : 'text-ink-2'}`}>{error || hint}</p>}
+    </div>
+  );
+}
+export function Input({ label, hint, error, hideLabel, className = '', ...rest }: FieldProps & Omit<ComponentProps<'input'>, 'id'>) {
+  const f = useField({ label, hint, error });
+  return <Frame {...{ label, hint, error, hideLabel }} id={f.id}><input {...rest} {...f.aria} className={`${box} ${className}`} /></Frame>;
+}
+export function Area({ label, hint, error, hideLabel, ...rest }: FieldProps & Omit<ComponentProps<'textarea'>, 'id'>) {
+  const f = useField({ label, hint, error });
+  return <Frame {...{ label, hint, error, hideLabel }} id={f.id}><textarea rows={3} {...rest} {...f.aria} className={box} /></Frame>;
+}
+export function Select({ label, hint, error, hideLabel, ...rest }: FieldProps & Omit<ComponentProps<'select'>, 'id'>) {
+  const f = useField({ label, hint, error });
+  return <Frame {...{ label, hint, error, hideLabel }} id={f.id}><select {...rest} {...f.aria} className={box} /></Frame>;
+}
+/** Ô tick lớn, luôn để người dùng tự tick */
+export function Tick({ children, className = '', ...rest }: Omit<ComponentProps<'input'>, 'type'>) {
+  return (
+    <label className={`flex min-h-11 cursor-pointer items-start gap-3 py-2 ${className}`}>
+      <input type="checkbox" {...rest} className="peer sr-only" />
+      <span aria-hidden className="mt-px grid size-6 shrink-0 place-items-center rounded-md border-2 border-ink-2 bg-card text-transparent peer-checked:border-blue peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue"><CheckIcon size={18} strokeWidth={3} /></span>
+      <span className="min-w-0">{children}</span>
+    </label>
+  );
+}
+export function Choice<T extends string>({ label, value, options, onChange, error }: { label: string; value: T | null | undefined; options: [T, string][]; onChange: (v: T) => void; error?: string | false }) {
+  const id = useId();
+  return (
+    <div role="radiogroup" aria-labelledby={id} aria-describedby={error ? id + 'e' : undefined}>
+      <p id={id} className="mb-1.5 text-sm font-semibold">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([v, text]) => <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={`min-h-11 flex-1 basis-24 rounded-btn border-[1.5px] px-3 py-2 text-sm font-semibold ${value === v ? 'border-blue bg-blue text-white' : 'border-line bg-card'}`}>{text}</button>)}
+      </div>
+      {error && <p id={id + 'e'} role="alert" className="mt-1 text-note font-semibold text-bad-ink">{error}</p>}
+    </div>
+  );
+}
+
+/* ---------- Tấm kéo lên. <dialog> tự giữ focus, đóng bằng Esc và nút Quay lại của Android ---------- */
+export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const drag = useRef(0);
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  const pull = (y: number) => { if (ref.current) ref.current.style.transform = y > 0 ? `translateY(${y}px)` : ''; };
+  return (
+    <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
+      <div className="flex shrink-0 touch-none items-center gap-2 px-4 pt-2 pb-1"
+        onPointerDown={(e) => { if ((e.target as Element).closest('button')) return; drag.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => drag.current && pull(e.clientY - drag.current)}
+        onPointerUp={(e) => { if (drag.current && e.clientY - drag.current > 90) onClose(); else pull(0); drag.current = 0; }}
+        onPointerCancel={() => { drag.current = 0; pull(0); }}>
+        <span aria-hidden className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-line md:hidden" />
+        <h2 className="min-w-0 flex-1 py-2 text-lg font-semibold">{title}</h2>
+        <IconButton icon={X} label="Đóng" onClick={onClose} />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
+      {footer && <div className="shrink-0 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
+    </dialog>
+  );
+}
+
+/* ---------- Thông báo nhỏ ---------- */
+type ToastMsg = { id: number; text: string; bad?: boolean; undo?: () => void };
+let toasts: ToastMsg[] = [];
+const subs = new Set<() => void>();
+const setToasts = (t: ToastMsg[]) => { toasts = t; subs.forEach((f) => f()); };
+export function toast(text: string, opt: { bad?: boolean; undo?: () => void } = {}) {
+  const id = Math.random();
+  setToasts([...toasts.filter((t) => t.text !== text).slice(-2), { id, text, ...opt }]);
+  if (!opt.bad) setTimeout(() => setToasts(toasts.filter((t) => t.id !== id)), 4000);
+}
+export function Toasts() {
+  const list = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => toasts);
+  const ref = useRef<HTMLDivElement>(null);
+  // popover để nổi trên cả <dialog> đang mở
+  useEffect(() => { const el = ref.current; if (!el?.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); if (list.length) el.showPopover(); }, [list]);
+  return (
+    <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(84px+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4">
+      {list.map((t) => (
+        <div key={t.id} className={`flex items-center gap-2 rounded-btn py-1.5 pr-1.5 pl-4 text-sm font-semibold ${t.bad ? 'bg-bad text-bad-ink outline-2 outline-red' : 'bg-ink text-white'}`}>
+          <span className="min-w-0 flex-1 py-1.5">{t.text}</span>
+          {t.undo && <button type="button" className="min-h-11 px-2 text-sun underline" onClick={() => { t.undo!(); setToasts(toasts.filter((x) => x.id !== t.id)); }}>Hoàn tác</button>}
+          <button type="button" aria-label="Ẩn" className="grid size-11 place-items-center" onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}><X size={18} aria-hidden /></button>
+        </div>
+      ))}
+    </div>
+  );
+}
+export async function copyText(text: string, done = 'Đã chép') {
+  try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('Máy không cho chép tự động. Bạn giữ tay vào chữ để chép nhé.', { bad: true }); }
+}
+
+/* ---------- Trống, tải, lỗi ---------- */
+export const Skeleton = ({ rows = 3, className = 'h-20' }: { rows?: number; className?: string }) => (
+  <div aria-busy="true" aria-label="Đang tải" className="space-y-3">{Array.from({ length: rows }, (_, i) => <div key={i} className={`skeleton ${className}`} />)}</div>
+);
+export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
+  <div className="mx-auto flex max-w-sm flex-col items-center px-4 py-8 text-center">
+    <div className="relative mb-3 w-full max-w-60"><div className="absolute inset-x-0 bottom-0 h-5 rounded-lg bg-road" /><Cart n={0} state="free" className="relative mx-auto h-24 pb-1.5 [&_text]:hidden" /></div>
+    <p className="text-lg font-semibold">{title}</p>{children && <div className="mt-1 text-ink-2">{children}</div>}{action && <div className="mt-4">{action}</div>}
+  </div>
+);
+export const Failed = ({ message, onRetry }: { message: string; onRetry?: () => void }) => (
+  <div role="alert" className="flex flex-col items-start gap-3 rounded-card bg-bad p-4 text-bad-ink"><p className="font-semibold">{message}</p>{onRetry && <Button look="plain" small icon={RotateCw} onClick={onRetry}>Thử lại</Button>}</div>
+);
+
+/* ---------- Khung màn hình ---------- */
+export function Screen({ title, sub, back, right, footer, head, children, wide }: { title?: ReactNode; sub?: ReactNode; back?: string | true; right?: ReactNode; footer?: ReactNode; head?: ReactNode; children: ReactNode; wide?: boolean }) {
+  const go = useNavigate();
+  const width = wide ? 'max-w-[1400px]' : 'max-w-[1120px]';
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {head ?? (
+        <header className="z-10 shrink-0 border-b border-line bg-card pt-[env(safe-area-inset-top)]">
+          <div className={`mx-auto flex min-h-14 items-center gap-1 px-2 ${width}`}>
+            {back ? <IconButton icon={ChevronLeft} label="Quay lại" onClick={() => (back === true ? go(-1) : go(back))} /> : <span className="w-2" />}
+            <div className="min-w-0 flex-1 py-1.5"><h1 className={`truncate leading-tight font-semibold ${sub ? 'text-lg' : 'text-[20px]'}`}>{title}</h1>{sub && <p className="truncate text-note text-ink-2">{sub}</p>}</div>
+            {right}
+          </div>
+        </header>
+      )}
+      <main id="main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
+      {footer && <div className="shrink-0 border-t border-line bg-card"><div className={`mx-auto px-4 py-2.5 ${width}`}>{footer}</div></div>}
+    </div>
+  );
+}
+
+/* ---------- Đồng hồ: chỉ vẽ lại đúng con số ---------- */
+export function useTick(ms = 1000) {
+  const [, set] = useState(0);
+  useEffect(() => { const t = setInterval(() => set((n) => n + 1), ms); return () => clearInterval(t); }, [ms]);
+  return now();
+}
+export function Countdown({ to, onEnd, prefix = '' }: { to: string; onEnd?: () => void; prefix?: string }) {
+  const ms = +new Date(to) - useTick();
+  const done = ms <= 0;
+  const cb = useRef(onEnd);
+  cb.current = onEnd;
+  useEffect(() => { if (done) cb.current?.(); }, [done]);
+  return <span className="num">{prefix}{left(ms)}</span>;
+}
