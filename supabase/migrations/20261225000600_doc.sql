@@ -40,14 +40,14 @@ begin
     'registration', case when v_reg.id is not null then jsonb_build_object('week_no', v_reg.week_no, 'open_at', v_reg.open_at, 'close_at', v_reg.close_at) end);
 end $$;
 create function public.get_document(p_kind text, p_id uuid default null) returns jsonb language sql stable security definer set search_path = '' as $$
-  select case when d.id is null then null else to_jsonb(d) - 'created_by' - 'created_at' end || jsonb_build_object('versions', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'version', v.version, 'status', v.status, 'doc_no', v.doc_no, 'signed_on', v.signed_on) order by v.version desc), '[]') from public.rule_documents v where v.kind = p_kind))
+  select case when d.id is null then '{}' else to_jsonb(d) - 'created_by' - 'created_at' end || jsonb_build_object('versions', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'version', v.version, 'status', v.status, 'doc_no', v.doc_no, 'signed_on', v.signed_on) order by v.version desc), '[]') from public.rule_documents v where v.kind = p_kind))
     from (select 1) x left join lateral (select * from public.rule_documents where kind = p_kind and (id = p_id or (p_id is null and status <> 'retired')) order by version desc limit 1) d on true $$;
 
 -- ---------- Người đã đăng nhập ----------
 create function public.get_me() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare p public.profiles; u public.units; v_roles text[]; v_admin boolean;
 begin
-  select * into p from public.profiles where user_id = (select auth.uid());
+  select * into p from public.profiles where user_id = (select private.uid());
   if not found or not p.active then raise exception 'NOT_ALLOWED'; end if;
   if p.unit_id is not null then select * into u from public.units where id = p.unit_id; end if;
   select array_agg(role order by role), bool_or(role = 'admin') into v_roles, v_admin from public.staff_roles where user_id = p.user_id and (expires_at is null or expires_at > private.now());
@@ -62,7 +62,7 @@ end $$;
 create function public.get_notifications(p_before timestamptz default null) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(x.j order by x.created_at desc), '[]') from (
     select n.created_at, jsonb_build_object('id', n.id, 'title', n.title, 'body', n.body, 'link', n.link, 'urgent', n.urgent, 'at', n.created_at,
-      'read', exists (select 1 from public.notification_reads r where r.notification_id = n.id and r.user_id = (select auth.uid()))) as j
+      'read', exists (select 1 from public.notification_reads r where r.notification_id = n.id and r.user_id = (select private.uid()))) as j
     from public.notifications n where private.can_see_note(n) and (p_before is null or n.created_at < p_before) order by n.created_at desc limit 50) x $$;
 
 create function public.get_weeks() returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -241,8 +241,8 @@ begin
     'no_account', case when v_adm then not exists (select 1 from public.payment_accounts where is_current) and not private.is_test() end,
     'purge', case when v_adm then (select jsonb_build_object('name', name, 'at', purge_at) from public.terms where purge_at > t and purge_at < t + interval '7 days' and purged_at is null limit 1) end,
     'empty_shifts', (select count(*) from public.weeks w, private.shift_slots(w.id) x where w.starts_on = date_trunc('week', v_day + 3)::date and not w.skipped and x.ends_at > t and not exists (select 1 from public.duty_shifts d where d.week_id = w.id and d.position = x.pos and d.session_id is not distinct from x.session_id)),
-    'my_shifts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'position', d.position, 'starts_at', d.starts_at, 'ends_at', d.ends_at, 'session_id', d.session_id) order by d.starts_at) from public.duty_shifts d where d.user_id = (select auth.uid()) and d.ends_at > t and d.starts_at < t + interval '8 days'), '[]'),
-    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'position', d.position, 'starts_at', d.starts_at, 'from', (select display_name from public.profiles where user_id = d.user_id))) from public.duty_shifts d where d.offered_to = (select auth.uid()) and d.ends_at > t), '[]'),
+    'my_shifts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'position', d.position, 'starts_at', d.starts_at, 'ends_at', d.ends_at, 'session_id', d.session_id) order by d.starts_at) from public.duty_shifts d where d.user_id = (select private.uid()) and d.ends_at > t and d.starts_at < t + interval '8 days'), '[]'),
+    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'position', d.position, 'starts_at', d.starts_at, 'from', (select display_name from public.profiles where user_id = d.user_id))) from public.duty_shifts d where d.offered_to = (select private.uid()) and d.ends_at > t), '[]'),
     'session', case when s.id is not null then jsonb_build_object('id', s.id, 'part', s.part, 'starts_at', s.starts_at, 'ends_at', s.ends_at, 'locked', s.locked_reason, 'used', (select count(*) from public.bookings b join public.orders o on o.id = b.order_id where b.session_id = s.id and b.active and o.status = 'approved'),
       'checked', (select count(distinct cart_id) from public.inspections where session_id = s.id)) end,
     'unchecked', (select coalesce(jsonb_agg(jsonb_build_object('part', x.part, 'date', x.date) order by x.starts_at), '[]') from public.sessions x where x.date = v_day and x.ends_at <= t and x.locked_reason is null and exists (select 1 from public.bookings b join public.orders o on o.id = b.order_id where b.session_id = x.id and b.active and o.status = 'approved') and not exists (select 1 from public.inspections i where i.session_id = x.id)),

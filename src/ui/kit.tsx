@@ -1,5 +1,6 @@
 import { Check as CheckIcon, ChevronLeft, CircleAlert, RotateCw, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
 import { now } from '../data/clock';
 import { left } from '../domain/time';
@@ -110,10 +111,15 @@ function useFoot(on: boolean) {
 }
 
 /* ---------- Tấm kéo lên. <dialog> tự giữ focus, đóng bằng Esc và nút Quay lại của Android ---------- */
+const modals: HTMLElement[] = [];
+/** Mở <dialog> khi hiện ra, đóng khi gỡ. Hộp thoại khóa mọi thứ bên ngoài nên thông báo nhỏ phải dời vào trong hộp thoại trên cùng. */
+export function useModal(ref: RefObject<HTMLDialogElement | null>) {
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); modals.push(d); setToasts([...toasts]); return () => { modals.splice(modals.indexOf(d), 1); setToasts([...toasts]); d.close(); }; }, []);
+}
 export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef(0), foot = useFoot(!!footer);
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useModal(ref);
   const pull = (y: number) => { if (ref.current) ref.current.style.transform = y > 0 ? `translateY(${y}px)` : ''; };
   return (
     <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
@@ -145,9 +151,9 @@ export function toast(text: string, opt: { bad?: boolean; undo?: () => void } = 
 export function Toasts() {
   const list = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => toasts);
   const ref = useRef<HTMLDivElement>(null);
-  // popover để nổi trên cả <dialog> đang mở
-  useEffect(() => { const el = ref.current; if (!el?.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); if (list.length) el.showPopover(); }, [list]);
-  return (
+  // popover để nổi lên trên cùng, không bị hộp thoại cắt mép. Hộp thoại vừa đóng thì chờ lượt vẽ sau, khi thông báo đã dời ra ngoài.
+  useEffect(() => { const el = ref.current; if (!el?.isConnected || !el.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); if (list.length) el.showPopover(); }, [list]);
+  return createPortal(
     <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(66px+var(--foot,0px)+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4">
       {list.map((t) => (
         <div key={t.id} className={`flex items-center gap-2 rounded-btn py-1.5 pr-1.5 pl-4 text-sm font-semibold ${t.bad ? 'bg-bad text-bad-ink outline-2 outline-red' : 'bg-ink text-white'}`}>
@@ -156,8 +162,7 @@ export function Toasts() {
           <button type="button" aria-label="Ẩn" className="grid size-11 place-items-center" onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}><X size={18} aria-hidden /></button>
         </div>
       ))}
-    </div>
-  );
+    </div>, modals.at(-1) ?? document.body);
 }
 export async function copyText(text: string, done = 'Đã chép') {
   try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('Máy không cho chép tự động. Bạn giữ tay vào chữ để chép nhé.', { bad: true }); }
@@ -165,7 +170,7 @@ export async function copyText(text: string, done = 'Đã chép') {
 
 /* ---------- Trống, tải, lỗi ---------- */
 export const Skeleton = ({ rows = 3, className = 'h-20' }: { rows?: number; className?: string }) => (
-  <div aria-busy="true" aria-label="Đang tải" className="space-y-3">{Array.from({ length: rows }, (_, i) => <div key={i} className={`skeleton ${className}`} />)}</div>
+  <div role="status" aria-busy="true" aria-label="Đang tải" className="space-y-3">{Array.from({ length: rows }, (_, i) => <div key={i} className={`skeleton ${className}`} />)}</div>
 );
 export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
   <div className="mx-auto flex max-w-sm flex-col items-center px-4 py-8 text-center">
@@ -192,7 +197,7 @@ export function Screen({ title, sub, back, right, footer, head, children, wide }
           </div>
         </header>
       )}
-      <main id="main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
+      <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
       {footer && <div ref={foot} className="shrink-0 border-t border-line bg-card"><div className={`mx-auto px-4 py-2.5 ${width}`}>{footer}</div></div>}
     </div>
   );

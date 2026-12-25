@@ -25,6 +25,7 @@ export async function freshDb(name: string, opt: { seed?: boolean; password?: st
   await admin.query(`create database ${name}`);
   await admin.end();
   const pool = new pg.Pool({ connectionString: URL.replace(/\/[^/]*$/, '/' + name), max: 60 });
+  pool.on('error', () => {});   // xóa cơ sở dữ liệu thử thì kết nối đang rảnh bị ngắt, không phải lỗi
   const seed = read('supabase/seed.sql');
   await pool.query(read('tests/db/stubs.sql'));
   for (const f of readdirSync(root + 'supabase/migrations').sort()) await pool.query(read('supabase/migrations/' + f));

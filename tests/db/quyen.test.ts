@@ -138,6 +138,12 @@ describe('quyền ở mức cơ sở dữ liệu', () => {
     expect((await db.rpc(weak, 'get_me')).mfa).toBe('needed');
     expect(await fails(db.rpc(weak, 'get_audit'))).toBe('NOT_ALLOWED');
   });
+  test('phiên bị đăng xuất từ máy khác hết tác dụng ngay dù mã truy cập chưa hết hạn', async () => {
+    const [{ id }] = await db.sql('insert into auth.sessions (user_id) values ($1) returning id', [A.id]), on = { ...A, claims: { ...A.claims, session_id: id } };
+    expect((await db.rpc(on, 'get_me')).unit.id).toBe(A.unit);
+    await db.sql('select public.svc_kick($1)', [A.id]);
+    for (const f of ['get_me', 'get_weeks', 'get_home']) expect(await fails(db.rpc(on, f))).toBe('SESSION_EXPIRED');
+  });
   test('nội dung chuyển khoản không bao giờ quá 25 ký tự, chữ đầu quá dài thì không lưu được', async () => {
     await db.unit('Đơn vị tên dài', 'LONGXUYEN');
     expect(await fails(db.rpc(who.quantri, 'update_settings', { p: { transfer_prefix: 'TPTNN' } }))).toBe('TRANSFER_TOO_LONG');

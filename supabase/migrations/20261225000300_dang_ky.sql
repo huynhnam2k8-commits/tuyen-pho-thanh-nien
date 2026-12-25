@@ -305,7 +305,7 @@ declare v_unit uuid := private.need_unit(); d public.rule_documents;
 begin
   select * into d from public.rule_documents where id = p_document and status = 'signed';
   if not found then raise exception 'NOT_ALLOWED'; end if;
-  insert into public.rule_acceptances (unit_id, document_id, accepted_by, accepted_at) values (v_unit, p_document, (select auth.uid()), private.now()) on conflict (unit_id, document_id) do nothing;
+  insert into public.rule_acceptances (unit_id, document_id, accepted_by, accepted_at) values (v_unit, p_document, (select private.uid()), private.now()) on conflict (unit_id, document_id) do nothing;
   if found then perform private.log('rules.accepted', d.kind || ' bản ' || d.version, v_unit); end if;
 end $$;
 
@@ -376,7 +376,7 @@ end $$;
 
 create function public.mark_read(p_ids uuid[]) returns void language sql security definer set search_path = '' as $$
   insert into public.notification_reads (notification_id, user_id, read_at)
-  select n.id, (select auth.uid()), private.now() from public.notifications n where n.id = any (p_ids) and private.can_see_note(n) on conflict do nothing $$;
+  select n.id, (select private.uid()), private.now() from public.notifications n where n.id = any (p_ids) and private.can_see_note(n) on conflict do nothing $$;
 
 create function public.update_contact(p_name text, p_phone text) returns void language plpgsql security definer set search_path = '' as $$
 declare v_unit uuid := private.need_unit(); v_old jsonb;

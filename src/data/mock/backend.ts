@@ -94,7 +94,6 @@ export async function createMockBackend(): Promise<Backend> {
       remember(await load(user!.email, 'aal2'));
     },
     signedIn: async () => !!user,
-    onSignedOut: () => {},
     upload: async (bucket, path, file, onProgress) => {
       const body = new Uint8Array(await file.arrayBuffer());
       await as(...mine(), (q) => q('insert into storage.objects (bucket_id, name, owner, metadata, body) values ($1, $2, $3, $4, $5)', [bucket, path, user?.id, JSON.stringify({ size: body.length, mimetype: file.type }), body]));

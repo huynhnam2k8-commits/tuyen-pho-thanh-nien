@@ -230,7 +230,7 @@ begin
   elsif not v_staff then raise exception 'NOT_ALLOWED'; end if;
   foreach x in array p_photos loop if x not like coalesce(v_unit::text, 'bql') || '/%' then raise exception 'BAD_PATH'; end if; end loop;
   if length(btrim(coalesce(p_part, ''))) = 0 then raise exception 'REASON_REQUIRED'; end if;
-  insert into public.cart_damages (id, cart_id, booking_id, part, description, photo_paths, reported_by, created_at) values (p_id, v_cart, p_booking, left(p_part, 80), left(coalesce(p_description, ''), 1000), p_photos[1:4], (select auth.uid()), private.now());
+  insert into public.cart_damages (id, cart_id, booking_id, part, description, photo_paths, reported_by, created_at) values (p_id, v_cart, p_booking, left(p_part, 80), left(coalesce(p_description, ''), 1000), p_photos[1:4], (select private.uid()), private.now());
   perform private.tell('staff', 'Báo hỏng: ' || coalesce('xe số ' || v_cart, 'cơ sở vật chất') || ', ' || p_part, left(p_description, 200), '/bql/xe', true);
   perform private.log('damage.reported', coalesce('Xe số ' || v_cart, 'Cơ sở vật chất'), v_unit, null, jsonb_build_object('part', p_part));
   return p_id;
@@ -432,21 +432,21 @@ create function public.take_shift(p_week uuid, p_position text, p_session uuid) 
 begin
   if not private.is_staff() then raise exception 'NOT_ALLOWED'; end if;
   if exists (select 1 from public.duty_shifts where week_id = p_week and position = p_position and session_id is not distinct from p_session) then raise exception 'SHIFT_TAKEN'; end if;
-  perform private.put_shift(p_week, p_position, p_session, (select auth.uid()));
+  perform private.put_shift(p_week, p_position, p_session, (select private.uid()));
 end $$;
 -- Nhờ người khác trực thay; người kia bấm nhận là xong
 create function public.offer_shift(p_shift uuid, p_to uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin
-  update public.duty_shifts set offered_to = p_to where id = p_shift and user_id = (select auth.uid());
+  update public.duty_shifts set offered_to = p_to where id = p_shift and user_id = (select private.uid());
   if not found then raise exception 'NOT_ALLOWED'; end if;
   if p_to is not null then perform private.tell('user', private.me_name() || ' nhờ bạn trực thay', '', '/bql/phan-cong', true, null, p_to); end if;
 end $$;
 create function public.accept_shift(p_shift uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare d public.duty_shifts;
 begin
-  select * into d from public.duty_shifts where id = p_shift and offered_to = (select auth.uid()) for update;
+  select * into d from public.duty_shifts where id = p_shift and offered_to = (select private.uid()) for update;
   if not found then raise exception 'NOT_ALLOWED'; end if;
-  perform private.put_shift(d.week_id, d.position, d.session_id, (select auth.uid()));
+  perform private.put_shift(d.week_id, d.position, d.session_id, (select private.uid()));
   delete from public.duty_shifts where id = p_shift;
   perform private.tell('user', private.me_name() || ' đã nhận trực thay bạn', '', '/bql/phan-cong', false, null, d.user_id);
 end $$;

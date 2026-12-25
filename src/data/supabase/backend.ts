@@ -61,7 +61,6 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       await me.mfaVerify((await me.mfaStart()).factorId, code);
     },
     async signedIn() { return !!(await token()); },
-    onSignedOut(cb) { auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') cb(); }); },
     async upload(bucket, path, file, onProgress) {
       const t = await token();
       await new Promise<void>((done, fail) => {

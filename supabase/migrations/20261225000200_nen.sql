@@ -4,13 +4,20 @@ create function private.fail(p_code text, p_detail jsonb default '{}') returns v
 begin raise exception '%', p_code using detail = p_detail::text; end $$;
 
 -- ---------- Ai đang gọi ----------
+-- Phiên đã bị đăng xuất từ xa (cấp lại liên kết, khóa, đăng xuất mọi máy) thì hết tác dụng ngay, không đợi mã truy cập hết hạn sau 1 giờ.
+create function private.uid() returns uuid language plpgsql stable security definer set search_path = '' as $$
+declare v_session text := auth.jwt() ->> 'session_id';
+begin
+  if v_session is not null and not exists (select 1 from auth.sessions where id = v_session::uuid) then raise exception 'SESSION_EXPIRED'; end if;
+  return auth.uid();
+end $$;
 create function private.current_unit() returns uuid language sql stable security definer set search_path = '' as $$
   select p.unit_id from public.profiles p join public.units u on u.id = p.unit_id
-   where p.user_id = (select auth.uid()) and p.kind = 'unit' and u.status = 'active'
+   where p.user_id = (select private.uid()) and p.kind = 'unit' and u.status = 'active'
 $$;
 -- Đơn vị bị khóa vẫn đọc được đơn cũ
 create function private.my_unit() returns uuid language sql stable security definer set search_path = '' as $$
-  select unit_id from public.profiles where user_id = (select auth.uid()) and kind = 'unit'
+  select unit_id from public.profiles where user_id = (select private.uid()) and kind = 'unit'
 $$;
 create function private.need_unit() returns uuid language plpgsql stable security definer set search_path = '' as $$
 declare v uuid := private.current_unit(); r text;
@@ -24,30 +31,30 @@ end $$;
 -- Vai quản trị chỉ có hiệu lực sau khi qua lớp xác thực thứ hai (aal2)
 create function private.has_role(p_role text) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.staff_roles r join public.profiles p on p.user_id = r.user_id
-    where r.user_id = (select auth.uid()) and p.kind = 'staff' and p.active and r.role = p_role
+    where r.user_id = (select private.uid()) and p.kind = 'staff' and p.active and r.role = p_role
       and (r.expires_at is null or r.expires_at > private.now()))
     and (p_role <> 'admin' or coalesce((select auth.jwt()) ->> 'aal', '') = 'aal2')
 $$;
 create function private.is_staff() returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles p join public.staff_roles r on r.user_id = p.user_id
-    where p.user_id = (select auth.uid()) and p.kind = 'staff' and p.active and (r.expires_at is null or r.expires_at > private.now()))
+    where p.user_id = (select private.uid()) and p.kind = 'staff' and p.active and (r.expires_at is null or r.expires_at > private.now()))
 $$;
 -- Cho qua khi có một trong các vai. Quản trị làm được mọi việc trừ việc của Trưởng BQL (mục 12.3).
 create function private.need(variadic p_roles text[]) returns uuid language plpgsql stable security definer set search_path = '' as $$
 declare r text;
 begin
-  foreach r in array p_roles loop if private.has_role(r) then return (select auth.uid()); end if; end loop;
-  if p_roles <> array['head'] and private.has_role('admin') then return (select auth.uid()); end if;
+  foreach r in array p_roles loop if private.has_role(r) then return (select private.uid()); end if; end loop;
+  if p_roles <> array['head'] and private.has_role('admin') then return (select private.uid()); end if;
   raise exception 'NOT_ALLOWED';
 end $$;
 create function private.me_name() returns text language sql stable security definer set search_path = '' as $$
-  select coalesce((select display_name from public.profiles where user_id = (select auth.uid())), 'Hệ thống') $$;
+  select coalesce((select display_name from public.profiles where user_id = (select private.uid())), 'Hệ thống') $$;
 
 -- ---------- Nhật ký và thông báo ----------
 create function private.log(p_action text, p_target text default null, p_unit uuid default null, p_before jsonb default null, p_after jsonb default null)
 returns void language sql security definer set search_path = '' as $$
   insert into public.audit_logs (at, actor, actor_name, action, target, unit_id, before, after)
-  values (private.now(), (select auth.uid()), private.me_name(), p_action, p_target, p_unit, p_before, p_after) $$;
+  values (private.now(), (select private.uid()), private.me_name(), p_action, p_target, p_unit, p_before, p_after) $$;
 
 create function private.tell(p_audience text, p_title text, p_body text default '', p_link text default null, p_urgent boolean default false,
   p_unit uuid default null, p_user uuid default null, p_dedup text default null) returns void language sql security definer set search_path = '' as $$
@@ -61,7 +68,7 @@ returns void language sql security definer set search_path = '' as $$
 create function private.can_see_note(n public.notifications) returns boolean language sql stable security definer set search_path = '' as $$
   select case
     when n.audience = 'unit' then private.my_unit() is not null and coalesce(n.unit_id, private.my_unit()) = private.my_unit()
-    when n.audience = 'user' then n.user_id = (select auth.uid())
+    when n.audience = 'user' then n.user_id = (select private.uid())
     when n.audience = 'staff' then private.is_staff()
     when n.audience = 'head' then private.has_role('head')
     else private.has_role(n.audience) or private.has_role('admin') end $$;
@@ -213,7 +220,7 @@ begin
     when 'rejected' then perform private.tell_unit(o.unit_id, 'Đơn chưa hợp lệ', v_slots || '. ' || coalesce(p_note, ''), v_link, true);
     when 'expired' then perform private.tell_unit(o.unit_id, 'Hết giờ giữ xe', v_slots, v_link);
     when 'cancelled' then
-      if (select auth.uid()) is distinct from (select user_id from public.profiles where unit_id = o.unit_id) then
+      if (select private.uid()) is distinct from (select user_id from public.profiles where unit_id = o.unit_id) then
         perform private.tell_unit(o.unit_id, 'Đơn đã hủy', concat_ws('. ', v_slots, p_note), v_link, true);
       end if;
     else null;

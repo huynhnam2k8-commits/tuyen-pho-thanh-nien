@@ -1,5 +1,5 @@
 import { FileUp, Plus, QrCode, RotateCcw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Load, qc, useAct, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
@@ -136,10 +136,10 @@ function Templates({ d }: { d: SettingsPage }) {
 }
 /** Chỗ nhạy cảm nhất: quét thử, nhập lại mật khẩu và mã hai lớp, mọi người BQL đều được báo */
 function Account({ d }: { d: SettingsPage }) {
-  const act = useAct(), a = d.account, [f, setF] = useState({ bin: '', no: '', name: '' }), [test, setTest] = useState(false), [ok, setOk] = useState(false), [pw, setPw] = useState(''), [code, setCode] = useState('');
-  useEffect(() => { setTest(false); setOk(false); }, [f.bin, f.no]);
-  const ready = f.bin && /^[0-9A-Za-z]{4,19}$/.test(f.no) && f.name.trim().length > 1;
-  const save = () => act.run(async () => { await (await backend()).reauth(pw, code); await call('set_payment_account', { p_bin: f.bin, p_no: f.no, p_name: f.name, p_tested: true }); }, () => { toast('Đã đổi tài khoản nhận phí, mọi người BQL đã được báo'); setF({ bin: '', no: '', name: '' }); setPw(''); setCode(''); });
+  const act = useAct(), a = d.account, [f, setF] = useState({ bin: '', no: '', name: '' }), [test, setTest] = useState(''), [ok, setOk] = useState(''), [pw, setPw] = useState(''), [code, setCode] = useState('');
+  // Sửa ngân hàng hay số tài khoản sau khi quét thử thì phải quét thử lại
+  const key = f.bin + ' ' + f.no, ready = f.bin && /^[0-9A-Za-z]{4,19}$/.test(f.no) && f.name.trim().length > 1;
+  const save = () => act.run(async () => { await (await backend()).reauth(pw, code); await call('set_payment_account', { p_bin: f.bin, p_no: f.no, p_name: f.name, p_tested: true }); }, () => { toast('Đã đổi tài khoản nhận phí, mọi người BQL đã được báo'); setF({ bin: '', no: '', name: '' }); setTest(''); setPw(''); setCode(''); });
   return (
     <div className="space-y-5">
       {a ? <Card><Rows items={[['Ngân hàng', BANKS[a.bin] ?? a.bin], ['Số tài khoản', <span key="n" className="num">…{a.no.slice(-4)}</span>], ['Tên chủ tài khoản', a.name], ['Dùng từ', hmDay(a.at)]]} /></Card> : <Note tone="bad">Chưa có tài khoản nhận phí nên các đơn vị chưa đăng ký được.</Note>}
@@ -148,9 +148,9 @@ function Account({ d }: { d: SettingsPage }) {
         <Select label="Ngân hàng" value={f.bin} onChange={(e) => setF({ ...f, bin: e.target.value })}><option value="">Chọn ngân hàng</option>{Object.entries(BANKS).sort((x, y) => x[1].localeCompare(y[1])).map(([bin, name]) => <option key={bin} value={bin}>{name}</option>)}</Select>
         <Input label="Số tài khoản" className="num" autoComplete="off" value={f.no} maxLength={19} onChange={(e) => setF({ ...f, no: e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase() })} />
         <Input label="Tên chủ tài khoản, viết hoa không dấu" autoComplete="off" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value.toUpperCase() })} />
-        {!test ? <Button wide look="plain" icon={QrCode} disabled={!ready} onClick={() => setTest(true)}>Tạo mã thử</Button> : <><Qr text={vietQrPayload(f.bin, f.no, 1000, 'QUET THU')} label="Mã thử tài khoản nhận phí" className="mx-auto size-60" /><p className="text-center text-sm">Mở app ngân hàng, quét mã và xem tên người nhận hiện ra. Không cần chuyển tiền.</p>
-          <Tick checked={ok} onChange={(e) => setOk(e.target.checked)}>Tôi đã quét thử và tên đúng</Tick>
-          {ok && <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}><Input label="Nhập lại mật khẩu của bạn" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /><Input label="Mã 6 số trong ứng dụng" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="num" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /><Button type="submit" wide look="danger" disabled={!pw || code.length !== 6} busy={act.busy && 'Đang lưu…'}>Lưu tài khoản nhận phí</Button></form>}</>}
+        {!ready || test !== key ? <Button wide look="plain" icon={QrCode} disabled={!ready} onClick={() => setTest(key)}>Tạo mã thử</Button> : <><Qr text={vietQrPayload(f.bin, f.no, 1000, 'QUET THU')} label="Mã thử tài khoản nhận phí" className="mx-auto size-60" /><p className="text-center text-sm">Mở app ngân hàng, quét mã và xem tên người nhận hiện ra. Không cần chuyển tiền.</p>
+          <Tick checked={ok === key} onChange={(e) => setOk(e.target.checked ? key : '')}>Tôi đã quét thử và tên đúng</Tick>
+          {ok === key && <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}><Input label="Nhập lại mật khẩu của bạn" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /><Input label="Mã 6 số trong ứng dụng" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="num" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /><Button type="submit" wide look="danger" disabled={!pw || code.length !== 6} busy={act.busy && 'Đang lưu…'}>Lưu tài khoản nhận phí</Button></form>}</>}
       </Card>
     </div>
   );

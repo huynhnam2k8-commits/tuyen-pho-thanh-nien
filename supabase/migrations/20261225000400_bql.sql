@@ -146,7 +146,7 @@ begin
     perform private.apply_change(p_kind, p);
     raise exception 'DRY_RUN_OK';
   exception when raise_exception then if sqlerrm <> 'DRY_RUN_OK' then raise; end if; end;
-  insert into public.publish_changes (week_id, kind, payload, reason, request_id, proposed_by, created_at) values (w.id, p_kind, p, p_reason, p_request, (select auth.uid()), private.now());
+  insert into public.publish_changes (week_id, kind, payload, reason, request_id, proposed_by, created_at) values (w.id, p_kind, p, p_reason, p_request, (select private.uid()), private.now());
   perform private.tell('head', 'Có thay đổi chờ bạn xác nhận', coalesce(p_reason, ''), '/bql/so-do', true);
   return 'waiting';
 end $$;
@@ -515,7 +515,7 @@ create function public.save_field_task(p_id uuid, p_title text, p_due timestampt
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.need('map', 'duty', 'fee');
-  insert into public.field_tasks (id, title, due_at, assignee, note, done_at, photo_path, created_by, created_at) values (p_id, btrim(p_title), p_due, p_assignee, p_note, case when p_done then private.now() end, p_photo, (select auth.uid()), private.now())
+  insert into public.field_tasks (id, title, due_at, assignee, note, done_at, photo_path, created_by, created_at) values (p_id, btrim(p_title), p_due, p_assignee, p_note, case when p_done then private.now() end, p_photo, (select private.uid()), private.now())
   on conflict (id) do update set title = excluded.title, due_at = excluded.due_at, assignee = excluded.assignee, note = excluded.note, photo_path = coalesce(excluded.photo_path, public.field_tasks.photo_path),
     done_at = case when p_done then coalesce(public.field_tasks.done_at, excluded.done_at) end;
 end $$;

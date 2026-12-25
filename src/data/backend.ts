@@ -12,7 +12,6 @@ export interface Backend {
   /** Nhập lại mật khẩu và mã hai lớp trước việc nhạy cảm */
   reauth(password: string, code: string): Promise<void>;
   signedIn(): Promise<boolean>;
-  onSignedOut(cb: () => void): void;
   upload(bucket: Bucket, path: string, file: Blob, onProgress?: (percent: number) => void): Promise<void>;
   photoUrl(bucket: Bucket, path: string): Promise<string>;
   removePhotos(files: { bucket: string; name: string }[]): Promise<void>;

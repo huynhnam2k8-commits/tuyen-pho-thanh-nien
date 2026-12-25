@@ -38,6 +38,8 @@ export async function login(p: Page, who: string, password = PASSWORD) {
   await p.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(p).not.toHaveURL(/dang-nhap/);
 }
+/** Đóng các thông báo nổi đang chồng ở góc màn hình */
+export const hideToasts = async (p: Page) => { const b = p.getByRole('button', { name: 'Ẩn', exact: true }); while (await b.count()) await b.last().click(); };
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export function totp(key: string) {
   let bits = ''; for (const c of key) bits += B32.indexOf(c).toString(2).padStart(5, '0');

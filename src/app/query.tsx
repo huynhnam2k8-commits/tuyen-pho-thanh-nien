@@ -1,4 +1,4 @@
-import { keepPreviousData, QueryClient, useQuery, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, QueryCache, QueryClient, useQuery, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { now, setServerNow } from '../data/clock';
 import type { SlotMsg } from '../data/backend';
@@ -9,7 +9,10 @@ import type { Me, RpcResult, Week, WeekMap } from '../data/types';
 import { weekPhase, type Phase } from '../domain/week';
 import { Failed, Skeleton, toast } from '../ui/kit';
 
-export const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 10_000, gcTime: 30 * 60_000, networkMode: 'always' }, mutations: { networkMode: 'always' } } });
+export const qc: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: (e, q) => { if (e instanceof AppError && e.code === 'SESSION_EXPIRED' && q.queryKey[0] !== 'me') void qc.invalidateQueries({ queryKey: ['me'] }); } }),
+  defaultOptions: { queries: { retry: false, staleTime: 10_000, gcTime: 30 * 60_000, networkMode: 'always' }, mutations: { networkMode: 'always' } },
+});
 
 type Out<K> = K extends keyof RpcResult ? RpcResult[K] : null;
 export function useRpc<K extends keyof RpcArgs>(fn: K, args?: RpcArgs[K], opt: Partial<UseQueryOptions<Out<K>, Error>> = {}): UseQueryResult<Out<K>, Error> {
@@ -27,7 +30,7 @@ export function Load<T>({ q, children, rows = 3, tall }: { q: UseQueryResult<T, 
 export function showError(e: unknown) {
   toast(errorText(e), { bad: true });
   if (e instanceof AppError && ['WRONG_STATE', 'VERSION_CONFLICT', 'ASSIGN_CONFLICT', 'CHANGE_WAITING'].includes(e.code)) void refresh();
-  if (e instanceof AppError && e.code === 'SESSION_EXPIRED') void qc.resetQueries({ queryKey: ['me'] });
+  if (e instanceof AppError && e.code === 'SESSION_EXPIRED') void qc.invalidateQueries({ queryKey: ['me'] });
 }
 /** Một việc ghi: khóa nút, báo lỗi, làm mới dữ liệu */
 export function useAct() {
@@ -44,7 +47,12 @@ export function useAct() {
   return { busy, run };
 }
 
-export const useMe = () => useQuery<Me | null, Error>({ queryKey: ['me'], queryFn: async () => (hasSession() && (await (await backend()).signedIn()) ? call('get_me') : null), staleTime: 60_000, refetchInterval: 60_000 });
+/** Phiên bị đăng xuất từ máy khác thì xóa phiên trên máy này, web tự về trang đăng nhập */
+const getMe = async (): Promise<Me | null> => {
+  if (!hasSession() || !(await (await backend()).signedIn())) return null;
+  try { return await call('get_me'); } catch (e) { if (e instanceof AppError && e.code === 'SESSION_EXPIRED') { await (await backend()).signOut(false); return null; } throw e; }
+};
+export const useMe = () => useQuery<Me | null, Error>({ queryKey: ['me'], queryFn: getMe, staleTime: 60_000, refetchInterval: 60_000 });
 export const useOnline = () => {
   const [on, set] = useState(navigator.onLine);
   useEffect(() => { const f = () => { set(navigator.onLine); if (navigator.onLine) void refresh(); }; addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
@@ -98,6 +106,8 @@ export function useWeekMap(weekId: string | undefined) {
   return { ...q, live };
 }
 
-export async function afterLogin() { qc.clear(); await qc.fetchQuery({ queryKey: ['me'], queryFn: () => call('get_me') }); }
-export async function logOut(everywhere = false) { await (await backend()).signOut(everywhere); qc.clear(); }
+// Không dùng qc.clear(): màn đang mở vẫn bám bản 'me' cũ nên không biết đã đổi người
+const forget = () => qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+export async function afterLogin() { forget(); await qc.fetchQuery({ queryKey: ['me'], queryFn: getMe, staleTime: 0 }); }
+export async function logOut(everywhere = false) { await (await backend()).signOut(everywhere); qc.setQueryData(['me'], null); forget(); }
 export { setServerNow };
