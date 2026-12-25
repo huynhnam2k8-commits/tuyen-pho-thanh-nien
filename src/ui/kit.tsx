@@ -154,12 +154,13 @@ export function Toasts() {
   // popover để nổi lên trên cùng, không bị hộp thoại cắt mép. Hộp thoại vừa đóng thì chờ lượt vẽ sau, khi thông báo đã dời ra ngoài.
   useEffect(() => { const el = ref.current; if (!el?.isConnected || !el.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); if (list.length) el.showPopover(); }, [list]);
   return createPortal(
-    <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(66px+var(--foot,0px)+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4">
+    // Lỗi không tự ẩn nên bấm xuyên qua được phần chữ; máy tính thì nằm giữa thanh nút, không che sơ đồ
+    <div ref={ref} popover="manual" role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-auto bottom-[calc(66px+var(--foot,0px)+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4 lg:bottom-2">
       {list.map((t) => (
         <div key={t.id} className={`flex items-center gap-2 rounded-btn py-1.5 pr-1.5 pl-4 text-sm font-semibold ${t.bad ? 'bg-bad text-bad-ink outline-2 outline-red' : 'bg-ink text-white'}`}>
           <span className="min-w-0 flex-1 py-1.5">{t.text}</span>
-          {t.undo && <button type="button" className="min-h-11 px-2 text-sun underline" onClick={() => { t.undo!(); setToasts(toasts.filter((x) => x.id !== t.id)); }}>Hoàn tác</button>}
-          <button type="button" aria-label="Ẩn" className="grid size-11 place-items-center" onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}><X size={18} aria-hidden /></button>
+          {t.undo && <button type="button" className="pointer-events-auto min-h-11 px-2 text-sun underline" onClick={() => { t.undo!(); setToasts(toasts.filter((x) => x.id !== t.id)); }}>Hoàn tác</button>}
+          <button type="button" aria-label="Ẩn" className="pointer-events-auto grid size-11 place-items-center" onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}><X size={18} aria-hidden /></button>
         </div>
       ))}
     </div>, modals.at(-1) ?? document.body);
