@@ -41,8 +41,13 @@ const realPages = (): Plugin => {
   };
 };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // Bản phát hành nối vào dự án chạy thật ghi ở site.json, trừ khi có biến riêng. Chạy thử ở máy thì không bao giờ tự nối vào đó.
+  if (command === 'build' && mode === 'production' && !env.VITE_SUPABASE_URL) {
+    process.env.VITE_SUPABASE_URL = env.VITE_SUPABASE_URL = site.supabaseUrl;
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY = site.supabaseKey;
+  }
   const demo = mode === 'demo';
   const base = demo ? './' : site.base;
   return {

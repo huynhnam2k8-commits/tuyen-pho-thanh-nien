@@ -57,7 +57,7 @@ jobs:
       - run: npm ci
       - name: Dựng bản phát hành, chặn khi vượt dung lượng
         run: npm run build
-        env:
+        env: # để trống thì lấy supabaseUrl và supabaseKey trong site.json
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

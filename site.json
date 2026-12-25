@@ -1,5 +1,7 @@
 {
   "origin": "https://huynhnam2k8-commits.github.io",
   "base": "/tuyen-pho-thanh-nien/",
-  "unitEmailDomain": "don-vi.huynhnam2k8-commits.github.io"
+  "unitEmailDomain": "don-vi.huynhnam2k8-commits.github.io",
+  "supabaseUrl": "https://zflxevrholzkyqmkxzcv.supabase.co",
+  "supabaseKey": "sb_publishable_T1rN5UKHIvSDyoatP4g46Q_PnuX9nEc"
 }

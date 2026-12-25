@@ -74,9 +74,8 @@ Những người sau thì quản trị tự thêm trong web, không phải vào 
 
 1. Trên GitHub, *New repository*, tên `tuyen-pho-thanh-nien`, chọn *Public*, để trống. GitHub miễn phí chỉ cho kho công khai dùng Pages. Vì ai cũng đọc được mã nên an toàn nằm ở luật trong cơ sở dữ liệu.
 2. *Settings*, *Pages*, mục *Source* chọn *GitHub Actions*.
-3. *Settings*, *Secrets and variables*, *Actions*, thẻ *Variables* (không phải *Secrets*), *New repository variable*, thêm hai dòng lấy ở nút *Connect* của dự án `tptn`:
-   - `VITE_SUPABASE_URL`: địa chỉ dạng `https://xxxx.supabase.co`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY`: khóa bắt đầu bằng `sb_publishable_`. Khóa bắt đầu bằng `sb_secret_` thì không bao giờ đưa lên GitHub.
+3. Địa chỉ và khóa công khai của dự án `tptn` ghi sẵn ở tệp `site.json` (`supabaseUrl`, `supabaseKey`). Lập dự án khác thì lấy hai giá trị mới ở nút *Connect* của dự án đó rồi sửa hai dòng này. Khóa bắt đầu bằng `sb_secret_` thì không bao giờ đưa lên GitHub.
+   Muốn đổi mà không sửa tệp: *Settings*, *Secrets and variables*, *Actions*, thẻ *Variables*, đặt `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`, hai giá trị này được ưu tiên hơn.
 4. *Settings*, *Advanced Security*: bật *Secret scanning* và *Push protection*.
 5. Đưa mã lên nhánh `main`, bằng GitHub Desktop hoặc `git push`. Trước khi đẩy, xem danh sách tệp: không có `.env`, `private/`, tệp `.csv`, ảnh biên lai.
 6. Mở thẻ *Actions*, chờ hai việc *kiem-thu* và *dang* xanh, khoảng 10 đến 15 phút. Hỏng bước nào thì web không đăng, bản cũ vẫn chạy.
