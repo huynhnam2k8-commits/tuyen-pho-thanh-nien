@@ -13,8 +13,10 @@ export function proposeAssignment(input: {
   order: 'first_come' | 'balanced';
 }): Placement[] {
   const taken = new Set(input.blocked);
-  const own = [...input.existing];
-  const count = (u: string, s?: string) => own.filter(x => x.unitId === u && (!s || x.sessionId === s)).length;
+  const own = new Map<string, number>();              // số chỗ đang có, theo 'đơn vị' và 'đơn vị|buổi'
+  const count = (u: string, s?: string) => own.get(s ? `${u}|${s}` : u) ?? 0;
+  const add = (u: string, s: string) => { own.set(u, count(u) + 1); own.set(`${u}|${s}`, count(u, s) + 1); };
+  for (const x of input.existing) add(x.unitId, x.sessionId);
   const left = [...input.wishes];
   const out: Placement[] = [];
   while (left.length) {
@@ -35,7 +37,7 @@ export function proposeAssignment(input: {
       const c = carts.find(c => !taken.has(`${s}|${c}`));
       if (c !== undefined) { slot = { sessionId: s, cartId: c }; break; }
     }
-    if (slot) { taken.add(`${slot.sessionId}|${slot.cartId}`); own.push({ unitId: w.unitId, sessionId: slot.sessionId }); reason = ''; }
+    if (slot) { taken.add(`${slot.sessionId}|${slot.cartId}`); add(w.unitId, slot.sessionId); reason = ''; }
     out.push({ wishId: w.id, slot, reason });
   }
   return out;

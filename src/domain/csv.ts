@@ -16,6 +16,6 @@ export function parseCsv(text: string): string[][] {
 }
 /** Danh sách đơn vị: tên, tên viết tắt, người phụ trách, số Zalo. Có hoặc không có dòng tiêu đề đều được. */
 export function parseUnits(text: string): { name: string; code: string; contact: string; phone: string }[] {
-  const rows = parseCsv(text), isCode = (c: string | undefined) => /^[A-Z0-9]{2,9}$/.test(c ?? '');
-  return (isCode(rows[0]?.[1]) ? rows : rows.slice(1)).map(([name = '', code = '', contact = '', phone = '']) => ({ name, code: code.toUpperCase(), contact, phone }));
+  const rows = parseCsv(text), titled = /^(tên( đầy đủ| đơn vị)?|đơn vị)$/i.test(rows[0]?.[0] ?? '');
+  return (titled ? rows.slice(1) : rows).map(([name = '', code = '', contact = '', phone = '']) => ({ name, code: code.toUpperCase(), contact, phone }));
 }

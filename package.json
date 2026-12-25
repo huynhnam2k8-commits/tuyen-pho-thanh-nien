@@ -14,7 +14,8 @@
     "build": "vite build && node scripts/kiem-dung-luong.mjs",
     "build:demo": "vite build --mode demo",
     "test:e2e": "playwright test",
-    "test:load": "node tests/load/giu-xe.ts"
+    "test:load": "node tests/load/giu-xe.ts",
+    "gio": "node scripts/dat-gio.mjs"
   },
   "dependencies": {
     "@supabase/auth-js": "2.121.0",

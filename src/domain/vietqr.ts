@@ -9,19 +9,7 @@ export function crc16(s: string): string {            // CRC-16, đa thức 0x10
   return c.toString(16).toUpperCase().padStart(4, '0');
 }
 
-export const MAX_TRANSFER_TEXT = 25;                  // trường 62-08 của chuẩn EMVCo
-
-/** Mỗi đơn một buổi:  TPT_SONGHAU_SANG_2812.  Đơn gộp nhiều buổi:  TPT_SONGHAU_3BUOI_D012 */
-export function transferText(prefix: string, unitCode: string,
-  slots: { part: 'S' | 'C'; date: string }[], orderCode: string, sep = '_'): string {
-  const [, m, d] = slots[0].date.split('-');          // date: 'YYYY-MM-DD'
-  const tail = slots.length === 1
-    ? [slots[0].part === 'S' ? 'SANG' : 'CHIEU', d + m]
-    : [`${slots.length}BUOI`, orderCode];
-  const text = [prefix, unitCode, ...tail].join(sep);
-  if (text.length > MAX_TRANSFER_TEXT || !/^[A-Za-z0-9 _-]+$/.test(text)) throw new Error('TRANSFER_TEXT_INVALID');
-  return text;
-}
+const MAX_TRANSFER_TEXT = 25;                  // trường 62-08 của chuẩn EMVCo
 
 export function vietQrPayload(bin: string, account: string, amount: number, text: string): string {
   if (!/^\d{6}$/.test(bin) || !/^[0-9A-Za-z]{4,19}$/.test(account)) throw new Error('ACCOUNT_INVALID');
