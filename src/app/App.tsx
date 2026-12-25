@@ -1,14 +1,14 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { CalendarPlus, House, Menu, ReceiptText, Store, WifiOff, type LucideIcon } from 'lucide-react';
-import { Component, lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { BrowserRouter, MemoryRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { BrowserRouter, MemoryRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { now } from '../data/clock';
 import { call, DEMO } from '../data/repository';
 import type { Me } from '../data/types';
 import { hm } from '../domain/time';
 import { CartPage, GuestHome } from '../features/khach/Guest';
 import { CartSymbol } from '../ui/Cart';
-import { Button, Empty, LinkButton, Screen, Skeleton, Toasts } from '../ui/kit';
+import { Button, Empty, LinkButton, nav, Screen, Toasts, useGlide } from '../ui/kit';
 import { isDown, qc, Resting, useMe, useOnline } from './query';
 
 const BASE = import.meta.env.BASE_URL;
@@ -17,6 +17,10 @@ const page = <M,>(load: () => Promise<M>, pick: Pick<M>) => { const C = lazy(() 
 const unit = (pick: Pick<typeof import('../features/unit')>) => page(() => import('../features/unit'), pick);
 const bql = (pick: Pick<typeof import('../features/bql')>) => page(() => import('../features/bql'), pick);
 const info = (pick: Pick<typeof import('../features/khach/Docs')>) => page(() => import('../features/khach/Docs'), pick);
+
+/** Chờ tải: giữ nguyên khung vẽ sẵn trong index.html, để đầu trang và tranh không chớp tắt trước khi màn thật hiện ra */
+const shell = [...document.getElementById('root')!.children].map((x) => x.cloneNode(true));
+const Wait = () => <div role="status" aria-busy="true" aria-label="Đang tải" className="h-full overflow-hidden" ref={(el) => { el?.replaceChildren(...shell.map((x) => x.cloneNode(true))); }} />;
 
 const routes = (
   <Route element={<Root />}>
@@ -60,7 +64,12 @@ export const App = () => <QueryClientProvider client={qc}><CartSymbol />{DEMO ? 
 function DemoGo() { const go = useNavigate(); useEffect(() => { Object.assign(window, { tptnGo: go }); }, [go]); return null; }
 
 function Root() {
-  const { data: me } = useMe();
+  const { data: me } = useMe(), { pathname } = useLocation(), how = useNavigationType(), opened = useRef(false);
+  // Màn mới trượt vào từ bên nào. Vuốt lùi của máy đã có hình trượt sẵn nên trang đứng yên, không trượt thêm lần nữa
+  useLayoutEffect(() => {
+    if (opened.current) document.documentElement.dataset.huong = nav.huong ?? (how === 'POP' ? 'dung' : 'toi');
+    opened.current = true; nav.huong = undefined;
+  }, [pathname, how]);
   return (
     <div className="flex h-full flex-col">
       {DemoBar && <Suspense><DemoBar /></Suspense>}
@@ -68,7 +77,7 @@ function Root() {
       {!DEMO && import.meta.env.PROD && <Suspense><UpdateBar /></Suspense>}
       <Offline />
       {me && <Urgent me={me} />}
-      <div className="min-h-0 flex-1"><Suspense fallback={<div className="p-4"><Skeleton rows={4} /></div>}><Outlet /></Suspense></div>
+      <div className="min-h-0 flex-1"><Suspense fallback={<Wait />}><Outlet /></Suspense></div>
     </div>
   );
 }
@@ -86,18 +95,26 @@ function Urgent({ me }: { me: Me }) {
 }
 
 const TABS: [string, string, LucideIcon][] = [['/', 'Trang chủ', House], ['/dang-ky', 'Đăng ký', CalendarPlus], ['/don', 'Đơn của tôi', ReceiptText], ['/buoi-ban', 'Buổi bán', Store], ['/them', 'Thêm', Menu]];
+/** Mục nào đang mở, và hướng trượt khi bấm một mục: mục nằm bên phải thì trượt tới, còn lại (kể cả về đầu mục đang mở) thì trượt lùi */
+function useSpot(items: [string, string, LucideIcon][]) {
+  const { pathname } = useLocation(), at = items.findIndex(([to]) => (to === '/' || to === '/bql' ? pathname === to : pathname.startsWith(to)));
+  return { at, turn: (i: number) => { nav.huong = i > at ? 'toi' : 'lui'; } };
+}
 export function Tabs({ items, dots = {} }: { items: [string, string, LucideIcon][]; dots?: Record<string, boolean | number> }) {
+  const { at, turn } = useSpot(items), bar = useGlide('tab', at);
   return (
-    <nav aria-label="Mục chính" className="flex shrink-0 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
-      {items.map(([to, text, Icon]) => <NavLink key={to} to={to} end={to === '/' || to === '/bql'} className={({ isActive }) => `relative flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.78rem,4.2vw)] leading-[1.28] font-semibold tracking-tight ${isActive ? 'text-blue' : 'text-ink-2'}`}><Icon size={24} aria-hidden />{!!dots[to] && <span className="absolute top-1.5 left-1/2 ml-2 size-2.5 rounded-full bg-red"><span className="sr-only">có việc cần làm</span></span>}<span className="max-w-full text-center">{text}</span></NavLink>)}
+    <nav aria-label="Mục chính" className="relative flex shrink-0 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+      <span {...bar} aria-hidden className={`vach ${at < 0 ? 'opacity-0' : ''}`} />
+      {items.map(([to, text, Icon], i) => <NavLink key={to} to={to} onClick={() => turn(i)} end={to === '/' || to === '/bql'} className={({ isActive }) => `relative flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.78rem,4.2vw)] leading-[1.28] font-semibold tracking-tight ${isActive ? 'text-blue' : 'text-ink-2'}`}><Icon size={24} aria-hidden />{!!dots[to] && <span className="absolute top-1.5 left-1/2 ml-2 size-2.5 rounded-full bg-red"><span className="sr-only">có việc cần làm</span></span>}<span className="max-w-full text-center">{text}</span></NavLink>)}
     </nav>
   );
 }
 export function Rail({ items, dots = {}, title }: { items: [string, string, LucideIcon][]; dots?: Record<string, boolean | number>; title: string }) {
+  const { turn } = useSpot(items);
   return (
     <nav aria-label="Mục chính" className="hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-card p-3 lg:flex print:hidden">
       <p className="px-3 pt-1 pb-3 leading-tight font-extrabold">Tuyến phố<br />Thanh niên<span className="block text-note font-normal text-ink-2">{title}</span></p>
-      {items.map(([to, text, Icon]) => <NavLink key={to} to={to} end={to === '/' || to === '/bql'} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${isActive ? 'bg-wait text-wait-ink' : 'text-ink active:bg-sky'}`}><Icon size={20} aria-hidden /><span className="flex-1">{text}</span>{dots[to] ? <span className="num min-w-5 rounded-full bg-red px-1 text-center text-note leading-5 font-extrabold text-white">{dots[to] === true ? '!' : dots[to]}</span> : null}</NavLink>)}
+      {items.map(([to, text, Icon], i) => <NavLink key={to} to={to} onClick={() => turn(i)} end={to === '/' || to === '/bql'} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${isActive ? 'bg-wait text-wait-ink' : 'text-ink active:bg-sky'}`}><Icon size={20} aria-hidden /><span className="flex-1">{text}</span>{dots[to] ? <span className="num min-w-5 rounded-full bg-red px-1 text-center text-note leading-5 font-extrabold text-white">{dots[to] === true ? '!' : dots[to]}</span> : null}</NavLink>)}
     </nav>
   );
 }
@@ -115,16 +132,16 @@ const StaffShell = lazy(() => import('../features/bql').then((m) => ({ default: 
 const Away = ({ onRetry }: { onRetry: () => void }) => <Screen title="Tuyến phố Thanh niên"><Resting onRetry={onRetry} /></Screen>;
 function Front() {
   const me = useMe();
-  if (me.isPending) return <div className="p-4"><Skeleton rows={4} /></div>;
+  if (me.isPending) return <Wait />;
   if (!me.data && isDown(me.error)) return <Away onRetry={() => void me.refetch()} />;
-  if (me.data?.kind === 'unit') return <UnitShell><Suspense fallback={<div className="p-4"><Skeleton rows={4} /></div>}><UnitHome /></Suspense></UnitShell>;
+  if (me.data?.kind === 'unit') return <UnitShell><Suspense fallback={<Wait />}><UnitHome /></Suspense></UnitShell>;
   if (me.data?.kind === 'staff') return <Navigate to="/bql" replace />;
   return <GuestHome />;
 }
 /** Chặn quyền theo loại tài khoản. Máy chủ vẫn kiểm lại ở từng hàm. */
 function Need({ kind }: { kind: 'unit' | 'staff' }) {
   const me = useMe(), at = useLocation();
-  if (me.isPending) return <div className="p-4"><Skeleton rows={4} /></div>;
+  if (me.isPending) return <Wait />;
   if (!me.data && isDown(me.error)) return <Away onRetry={() => void me.refetch()} />;
   if (!me.data) return <Navigate to="/dang-nhap" replace state={{ from: at.pathname }} />;
   if (me.data.kind !== kind) return <Navigate to="/" replace />;

@@ -9,8 +9,8 @@ import site from './site.json' with { type: 'json' };
 import { LUNAR } from './src/domain/holiday.ts';
 import { seasonOf } from './src/domain/season.ts';
 
-/** Chọn phông trước khi trang hiện, để đầu trang không chớp từ vàng sang màu ngày lễ. Giờ Việt Nam là UTC+7. */
-const early = `document.documentElement.dataset.phong=(${seasonOf})(new Date(Date.now()+252e5).toISOString().slice(0,10),${JSON.stringify(LUNAR)})[0]`;
+/** Chạy trước khi trang hiện: chọn phông để đầu trang không chớp từ vàng sang màu ngày lễ (giờ Việt Nam là UTC+7), và giấu nút Đăng nhập trên khung chờ khi máy đã đăng nhập. */
+const early = `try{localStorage["tptn-auth"]&&(document.documentElement.dataset.vao=1)}catch{}document.documentElement.dataset.phong=(${seasonOf})(new Date(Date.now()+252e5).toISOString().slice(0,10),${JSON.stringify(LUNAR)})[0]`;
 const phong: Plugin = { name: 'tptn-phong', transformIndexHtml: { order: 'post', handler: (_, { path }) => (path === '/index.html' ? [{ tag: 'script', children: early, injectTo: 'head' }] : []) } };
 
 /** GitHub Pages không đặt được tiêu đề HTTP nên chính sách nội dung nằm trong trang, chỉ ở bản phát hành. */
@@ -79,17 +79,20 @@ export default defineConfig(({ mode, command }) => {
         },
         workbox: {
           cacheId: 'tptn',
-          globPatterns: ['**/*.{js,css,woff2,png,svg}', 'index.html'],
+          globPatterns: ['**/*.{js,css,woff2,png}', 'index.html'],
           // Phần của BQL và thư viện Excel không tải sẵn cho mọi người, ai mở mới lưu
           globIgnores: ['**/xe/**', '**/m/**', '404.html', 'assets/{bql,browser,AskAccount,m}-*'],
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [new RegExp(`^${base}m/`)],
-          runtimeCaching: [{ urlPattern: new RegExp(`${base}assets/.+\\.js$`), handler: 'CacheFirst', options: { cacheName: 'tptn-ma-nguon', expiration: { maxEntries: 30 } } }],
+          // Tranh nền: mỗi mùa một bộ, máy chỉ giữ bộ đã dùng
+          runtimeCaching: [{ urlPattern: new RegExp(`${base}assets/.+\\.(js|svg)$`), handler: 'CacheFirst', options: { cacheName: 'tptn-ma-nguon', expiration: { maxEntries: 60 } } }],
         },
       }),
     ],
     build: {
       target: 'es2022',
+      // Tranh nền không nhúng vào CSS, để mỗi ngày chỉ tải đúng bộ của ngày đó. Hạt bay nhỏ xíu thì nhúng
+      assetsInlineLimit: (file) => (/[\\/]phong[\\/](?!hat-)/.test(file) ? false : undefined),
       modulePreload: { polyfill: false },
       manifest: !demo,
       outDir: demo ? 'dist-demo' : 'dist',

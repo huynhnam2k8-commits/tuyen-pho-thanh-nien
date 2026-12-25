@@ -18,7 +18,7 @@ export function GuestHome() {
       <header className="awning z-10 shrink-0 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-[1120px] items-center gap-2.5 px-4 py-3"><Logo size={52} /><div className="min-w-0 flex-1"><h1 className="text-[1.3125rem] leading-tight font-extrabold sm:text-title">Tuyến phố <br className="sm:hidden" />Thanh niên</h1><p className="text-note sm:text-sm">Trường Đại học Y Dược Cần Thơ</p></div><LinkButton small look="plain" to="/dang-nhap">Đăng nhập</LinkButton></div>
       </header>}>
-      <div className="space-y-5 pt-1"><Load q={q} tall rows={1}>{(d) => <Body d={d} />}</Load></div>
+      <div className="lop space-y-5 pt-1"><Load q={q} tall rows={1}>{(d) => <Body d={d} />}</Load></div>
     </Screen>
   );
 }

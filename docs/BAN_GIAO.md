@@ -103,6 +103,17 @@ Web tự đổi màu đầu trang, tranh dưới mái hiên và hoa văn nền t
 
 Phông chỉ để trang trí, không khóa buổi và không dời giờ đăng ký. Bảng giá in, mã dán xe và trang phiếu người mua luôn giữ màu cũ.
 
+## Chuyển động
+
+Chuyển động của web đi từ hai thứ: gió thổi qua phố và chiếc xe lăn bánh. Tài liệu gốc (mục 14.5) chỉ cho một khoảnh khắc có diễn; ngày 26/12/2026 người giao việc đổi ý, muốn web sinh động hơn.
+
+- Mở trang chính, trang đăng nhập, trang chủ của đơn vị hay mục Hôm nay của BQL thì có một cơn gió 5 giây: mái hiên rung, đồ treo trong tranh đung đưa, cánh mai, tuyết hay pháo hoa bay theo phông ngày đó. Chạm vào tranh thì gió thổi lại. Muốn thổi lâu hơn 5 giây thì phải thêm nút dừng, vì hình tự chạy mãi làm khó người đọc chậm và tốn pin.
+- Xe từ giữa đường tấp vào chỗ trên sơ đồ, nhún khi được chọn, rồi lăn theo người đăng ký qua 9 bước. Gửi đơn xong thì xe lăn vào chỗ và chuyển xanh dưới 900ms, bấm là bỏ qua.
+- Màn mới trượt theo hướng tới hay lùi trong 260ms, bấm được ngay trong lúc trượt. Vuốt lùi của điện thoại đã có hình trượt riêng nên web đứng yên. Tấm kéo lên đóng thì trượt xuống. Đồng hồ chỉ lăn chữ số vừa đổi. Nút đang chờ máy chủ có vạch đường chạy dưới đáy.
+- Máy bật "Giảm chuyển động" thì mọi thứ chỉ còn mờ dần.
+
+Quy tắc dùng chung nằm trong `src/ui/theme.css`, phần tranh trong `src/ui/phong.css`, chỗ đứng của hạt bay trong `src/ui/Scene.tsx`. Chỉ động `transform` và `opacity`, không dùng thư viện hoạt hình. Mỗi phông có tranh nền và các lớp động cùng khung 1200x280, tên tệp thêm đuôi `-treo`, `-moc`, `-troi`, `-lua`, `-sang`, `-no`. Thay tranh nền thì xem lại các lớp cho khớp chỗ.
+
 ## Dành cho người sửa mã
 
 `README.md` có các lệnh. Ba điều dễ quên:

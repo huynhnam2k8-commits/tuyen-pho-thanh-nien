@@ -17,7 +17,7 @@ import { MessageSheet } from './Messages';
 
 export function Component() {
   const { data: me } = useMe(), q = useRpc('get_staff_today', undefined, { refetchInterval: 30_000 });
-  return <Screen head={<div className="lg:hidden"><HomeHead me={me!} /></div>} wide><div className="space-y-5 pt-1"><h1 className="hidden text-title font-extrabold lg:block">Hôm nay</h1><Load q={q} rows={4}>{(d) => <Body d={d} />}</Load></div></Screen>;
+  return <Screen head={<div className="lg:hidden"><HomeHead me={me!} /></div>} wide><div className="lop space-y-5 pt-1"><h1 className="hidden text-title font-extrabold lg:block">Hôm nay</h1><Load q={q} rows={4}>{(d) => <Body d={d} />}</Load></div></Screen>;
 }
 function Body({ d }: { d: StaffToday }) {
   const act = useAct(), can = useCan(), t = now();
@@ -29,8 +29,8 @@ function Body({ d }: { d: StaffToday }) {
   const todo = jobs.filter((j) => j[0]);
   const s = d.session, active = d.weeks.filter((w) => !['done', 'skipped'].includes(weekPhase(w, t))).slice(0, 3);
   return (
-    <div className="space-y-5 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-6 lg:space-y-0">
-      <div className="space-y-5">
+    <div className="lop space-y-5 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="lop space-y-5">
         {d.no_account && <Note tone="bad"><b>Chưa có tài khoản nhận lệ phí nên các đơn vị chưa đăng ký được.</b> <Link to="/bql/thiet-lap?nhom=tai-khoan">Mở Thiết lập để khai</Link></Note>}
         {d.purge && <Note>Thông tin người mua của {d.purge.name} sẽ xóa lúc {hmDay(d.purge.at)}. Cần thì xuất danh sách trước.</Note>}
         {d.offers.map((o) => <Note key={o.id} tone="wait">{o.from} nhờ bạn trực thay: {SHIFT_NAME[o.position]}, {hmDay(o.starts_at)}. <Button small className="mt-2" busy={act.busy && '…'} onClick={() => act.run(() => call('accept_shift', { p_shift: o.id }), 'Đã nhận ca')}>Nhận ca này</Button></Note>)}
@@ -40,7 +40,7 @@ function Body({ d }: { d: StaffToday }) {
         {d.unchecked.map((u) => <Note key={u.part}>{u.part === 'S' ? 'Sáng' : 'Chiều'} nay chưa ai đi kiểm tra.</Note>)}
         <section><H2>Các tuần</H2><div className="space-y-2">{active.map((w) => { const p = weekPhase(w, t), next = p === 'upcoming' ? ['Mở đăng ký', w.open_at] : p === 'open' ? ['Đóng đăng ký', w.close_at] : p === 'review' ? ['Công bố', w.publish_at] : null; return <Card key={w.id} className="flex items-center gap-3 p-3"><div className="flex-1"><b className="font-semibold">Tuần {w.week_no}, {PHASE_NAME[p]}</b><p className="num text-sm text-ink-2">{dm(w.starts_on)}{next && `. ${next[0]} ${hmDay(next[1])}`}</p></div>{next && Date.parse(next[1]) - t < 864e5 && <span className="text-sm font-semibold"><Countdown to={next[1]} /></span>}</Card>; })}</div></section>
       </div>
-      <div className="space-y-5">
+      <div className="lop space-y-5">
         <Button wide look="sun" onClick={() => setMsg(true)}>Soạn tin dán nhóm Zalo</Button>
         <section><H2 right={<Link to="/bql/phan-cong" className="text-sm font-semibold text-blue-deep">Bảng phân công</Link>}>Ca trực của bạn</H2>{d.empty_shifts > 0 && <p className="mb-2 text-sm font-semibold text-warn-ink">Tuần tới còn {d.empty_shifts} ca chưa có người.</p>}{d.my_shifts.length ? <Card className="divide-y divide-line py-1">{d.my_shifts.slice(0, 5).map((x) => <p key={x.id} className="py-2"><b className="font-semibold">{SHIFT_NAME[x.position]}</b><span className="num block text-sm text-ink-2">{hmDay(x.starts_at)} đến {hm(x.ends_at)}</span></p>)}</Card> : <p className="text-ink-2">Bạn chưa có ca nào trong 8 ngày tới.</p>}</section>
         <section><H2 right={<Button small look="text" icon={Plus} onClick={() => setTask('new')}>Thêm việc</Button>}>Việc tại chỗ</H2>{d.tasks.length ? <Card className="divide-y divide-line py-1">{d.tasks.map((x) => <button key={x.id} type="button" onClick={() => setTask(x)} className="flex w-full items-center gap-2 py-2.5 text-left"><span className="min-w-0 flex-1"><b className={`block font-semibold ${x.done_at ? 'line-through' : ''}`}>{x.title}</b><span className="num text-sm text-ink-2">{[x.due_at && hmDay(x.due_at), x.assignee_name].filter(Boolean).join(', ') || 'Chưa có người nhận'}</span></span>{x.done_at && <Badge tone="ok">Xong</Badge>}</button>)}</Card> : <p className="text-ink-2">Di dời xe khi có hội nghị, theo dõi thợ sửa xe… ghi ở đây.</p>}</section>

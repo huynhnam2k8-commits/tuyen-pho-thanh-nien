@@ -4,7 +4,7 @@ Ngày 25/12/2026. Máy thử là Postgres thật cộng một máy chủ giả l
 
 Cột "Kết quả": Đạt là đã chạy trên máy thử. Còn lại ghi rõ phần chưa làm được.
 
-Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 212 bài luật và cơ sở dữ liệu, 88 bài trình duyệt (44 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng. GitHub chạy lại hết các bài này trước mỗi lần đăng.
+Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 212 bài luật và cơ sở dữ liệu, 90 bài trình duyệt (45 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng. GitHub chạy lại hết các bài này trước mỗi lần đăng.
 
 ## Trên Supabase và GitHub Pages thật
 

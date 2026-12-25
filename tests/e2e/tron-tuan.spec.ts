@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import jsQR from 'jsqr';
-import { clean, clock, device, login, noSideScroll, phone, photo, reset, rpcAnon, sql, stall } from './tro-giup.ts';
+import { clean, clock, device, login, noSideScroll, phone, photo, reset, rpcAnon, sql, stall, still } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 let unit: Page, fee: Page;
@@ -54,6 +54,7 @@ test('9 bước đăng ký, một đơn hai buổi, QR có sẵn tiền và nộ
 
   // Bước 4
   await expect(unit).toHaveURL(/mat-hang/);
+  await expect(unit.locator('.xe-buoc')).toHaveAttribute('style', /--i: 4\b/);   // chiếc xe chạy theo sang bước 4
   await expect(unit.getByText(/Còn 1[45]:\d\d để gửi đơn/)).toBeVisible();
   await unit.getByLabel('Món 1').fill('Bia tươi');
   await expect(unit.getByText('Món này có thể thuộc hàng cấm.')).toBeVisible();
@@ -176,7 +177,8 @@ test('Sơ đồ: chuyển chỗ và hoán đổi; xin hủy thì hoàn phí', as
     await map.getByRole('button', { name: 'Chuyển tới' }).click();
     await expect(map.getByText('Đang chuyển')).toBeVisible();
     await stall(map, 5).filter({ visible: true }).click();
-  } else {                                                             // máy tính: kéo thả
+  } else {                                                             // máy tính: kéo thả, chờ bảng trượt vào chỗ đã
+    await still(map);
     await map.locator('table button', { hasText: 'Tơ Sen' }).dragTo(map.locator('table button', { hasText: 'Cây Xanh' }));
   }
   await expect(map.getByRole('dialog', { name: 'Hoán đổi hai đơn vị' })).toBeVisible();

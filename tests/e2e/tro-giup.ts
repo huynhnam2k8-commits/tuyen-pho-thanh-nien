@@ -63,6 +63,8 @@ export async function photo(p: Page, text: string) {
   return { name: 'anh.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
 }
 export const stall = (p: Page, n: number) => p.locator(`.stall[data-cart="${n}"]`);
+/** Tải xong và các khối đã trượt vào chỗ. Tranh và mái hiên còn động thì không sao, trên đó không có chữ */
+export const still = (p: Page) => p.waitForFunction(() => document.querySelector('h1, h2') && !document.querySelector('[aria-busy="true"]') && !document.getAnimations().some((a) => a.playState === 'running' && !(a.effect as KeyframeEffect).target?.closest('.gio, .awning')));
 export const phone = (p: Page) => p.viewportSize()!.width < 600;
 export const noSideScroll = async (p: Page) => expect(await p.evaluate(() => { const m = document.querySelector('main'); return Math.max(document.documentElement.scrollWidth - innerWidth, m ? m.scrollWidth - m.clientWidth : 0); }), 'cuộn ngang').toBeLessThanOrEqual(0);
 /** Đặt cỡ chữ gốc của trình duyệt lên gấp đôi, như người mắt kém tự chỉnh trong cài đặt */

@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, test, type Page } from '@playwright/test';
-import { clean, clock, device, doubleText, login, loginAdmin, lostText, noSideScroll, reset, sql, stall, thu, watch } from './tro-giup.ts';
+import { clean, clock, device, doubleText, login, loginAdmin, lostText, noSideScroll, reset, sql, stall, still, thu, watch } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await reset(); await clock('2026-12-25T13:20'); });
@@ -59,16 +59,16 @@ async function everyScreen(browser: Browser, page: Page): Promise<[Page, string[
     [u, ['', 'dang-ky', 'don', `don/${id}`, 'don/yeu-cau', 'buoi-ban', `buoi-ban/${sale}`, 'them', 'them/thong-bao', 'them/don-vi', 'them/chap-hanh', 'them/mat-khau', 'noi-quy', 'quyen-rieng-tu']],
     [b, ['bql', 'bql/so-do', 'bql/minh-chung', 'bql/yeu-cau', 'bql/hoan-phi', 'bql/bao-cao', 'bql/truc', 'bql/truc?tab=vi-pham', 'bql/phan-cong', 'bql/xe', 'bql/nguoi-mua', 'bql/don-vi', 'bql/thong-bao', 'bql/thong-ke', 'bql/nhat-ky', 'bql/thiet-lap', 'bql/them']]];
 }
-const ready = (p: Page) => p.waitForFunction(() => document.querySelector('h1, h2') && !document.querySelector('[aria-busy="true"]'));
 
 test('Đúng ở mọi cỡ màn hình, không cuộn ngang; trợ năng của các màn chính', async ({ browser, page }) => {
   test.setTimeout(240_000);
   const bad: string[] = [], screens = await everyScreen(browser, page);
   for (const [p, list] of screens) for (const s of list) {
     await p.goto(s);
-    await ready(p).catch(() => bad.push(`${s}: tải mãi không xong`));
+    await still(p).catch(() => bad.push(`${s}: tải mãi không xong`));
     for (const w of [360, 390, 768, 1024, 1440]) { await p.setViewportSize({ width: w, height: 844 }); await noSideScroll(p).catch(() => bad.push(`${s}: cuộn ngang ở ${w}px`)); }
     await p.setViewportSize(page.viewportSize()!);
+    await still(p);   // đổi cỡ màn thì khối ẩn hiện lại, trượt vào lần nữa
     bad.push(...await axe(p, s));
   }
   expect(bad).toEqual([]);
@@ -80,7 +80,7 @@ test('Phóng chữ 200%: không mất chữ, không chồng nhau, nút vẫn tro
   const bad: string[] = [], screens = await everyScreen(browser, page);
   for (const [p, list] of screens) {
     await doubleText(p);
-    for (const s of list) { await p.goto(s); await ready(p).catch(() => bad.push(`${s}: tải mãi không xong`)); bad.push(...(await lostText(p)).map((x) => `/${s} ${x}`)); }
+    for (const s of list) { await p.goto(s); await still(p).catch(() => bad.push(`${s}: tải mãi không xong`)); bad.push(...(await lostText(p)).map((x) => `/${s} ${x}`)); }
     await p.context().close();
   }
   expect(bad).toEqual([]);
@@ -134,4 +134,36 @@ test('Phông nền có ngay từ khung hình đầu và tự đổi khi qua nử
   await expect(root).toHaveAttribute('data-phong', 'xuan');
   await expect(page.getByText('Chúc mừng năm mới')).toHaveCount(0);
   await reset(); await clock('2026-12-25T13:20');
+});
+
+test('Chuyển động: cơn gió lặng trong 5 giây, chạm thì thổi lại; màn trượt đúng hướng; máy giảm chuyển động thì chỉ mờ dần', async ({ page }) => {
+  watch(page);
+  const wind = () => page.evaluate(() => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest('.scene')).map((a) => Number(a.effect!.getComputedTiming().endTime)));
+  await page.goto('');
+  await expect.poll(async () => (await wind()).length).toBeGreaterThan(10);
+  expect(Math.max(...await wind())).toBeLessThanOrEqual(5000);   // tự chạy lâu hơn 5 giây thì phải có nút dừng (WCAG 2.2.2)
+  await expect.poll(async () => (await wind()).length).toBe(0);
+  await page.locator('.scene').click();
+  expect((await wind()).length).toBeGreaterThan(10);
+
+  const root = page.locator('html'), rules = page.getByRole('link', { name: /Nội quy chung/ });
+  await rules.click();
+  await expect(root).toHaveAttribute('data-huong', 'toi');
+  await page.getByRole('button', { name: 'Quay lại' }).click();
+  await expect(root).toHaveAttribute('data-huong', 'lui');
+  await rules.click();
+  await expect(page.getByRole('heading', { name: 'Nội quy chung' })).toBeVisible();
+  await page.goBack();
+  await expect(root).toHaveAttribute('data-huong', 'dung');   // máy đã có hình vuốt lùi riêng
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const names = (window as any).chay = [] as string[];
+    addEventListener('animationstart', (e) => { const s = getComputedStyle(e.target as Element, e.pseudoElement || null), i = s.animationName.split(', ').indexOf(e.animationName); if (parseFloat(s.animationDuration.split(', ')[i]) > 0.01) names.push(e.animationName); }, true);
+  });
+  await page.goto('');
+  await expect(stall(page, 1)).toHaveAttribute('data-state', 'confirmed');
+  await page.waitForTimeout(600);
+  expect([...new Set(await page.evaluate(() => (window as any).chay))]).toEqual(['fade-in']);
+  clean(page);
 });

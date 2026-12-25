@@ -139,7 +139,7 @@ function Picker({ week, loading, phase, tabs }: { week: ReturnType<typeof bookin
             </button>
             <Button disabled={!chosen.length} busy={act.busy && 'Đang giữ xe…'} onClick={() => void hold()}>{draftId ? 'Đi tiếp' : 'Giữ xe'}</Button>
           </div>}>
-      <div className="-mx-4 -mt-4 border-b border-line bg-card"><Steps at={chosen.length ? 3 : s ? 2 : 1} /></div>
+      <div className="yen -mx-4 -mt-4 border-b border-line bg-card"><Steps at={chosen.length ? 3 : s ? 2 : 1} /></div>
       {tabs && <div className="flex gap-2 overflow-x-auto">{tabs}</div>}
       {locked && <Note tone="bad">{locked}</Note>}
       {phase === 'upcoming' && <div className="rounded-btn bg-sun px-4 py-2.5 text-center font-semibold">Mở sau <b className="text-lg font-extrabold"><Countdown to={w!.open_at} /></b><p className="text-sm font-normal">Trang tự mở đúng giờ, bạn không cần tải lại.</p></div>}

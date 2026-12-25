@@ -99,11 +99,14 @@
   /* Mái hiên: mép dưới của đầu trang vàng */
   .awning { position: relative; background: var(--head); color: var(--head-ink); }
   .awning :focus-visible { outline-color: currentColor; }
-  .awning::after { content: ""; position: absolute; inset: 100% 0 auto; height: 11px; background: radial-gradient(circle at 12px 0, var(--head) 11px, transparent 11.5px) 0 0 / 24px 11px repeat-x; pointer-events: none; }
+  .awning::after { content: ""; position: absolute; inset: 100% 0 auto; height: 11px; background: radial-gradient(circle at 12px 0, var(--head) 11px, transparent 11.5px) 0 0 / 24px 11px repeat-x; pointer-events: none; transform-origin: 0 0; animation: mai 1.4s ease-in-out; }
+  .khung.awning::after { animation: none; }
+  [data-vao] .khung a { visibility: hidden; }
 
   /* Chiếc xe: màu là trạng thái */
   .cart { --body: var(--cart-off); --roof: var(--cart-off-soft); --deep: var(--cart-off-line); --edge: var(--cart-off-line); --goods: transparent; --num: var(--ink); }
   .cart[data-on="1"] { --body: var(--cart-on); --roof: var(--cart-on-deep); --deep: var(--cart-on-deep); --edge: var(--cart-on-deep); --goods: var(--cart-on-soft); --num: var(--card); }
+  .cart { transform-origin: 50% 96%; }
   .cart * { transition: fill 200ms, stroke 200ms; }
 
   .street { display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); grid-template-rows: auto repeat(3, minmax(0, 1fr)) auto; column-gap: 6px; }
@@ -126,18 +129,60 @@
     .stall[data-side="B"] { grid-column: calc(var(--p) + 1); grid-row: 3; }
   }
 
-  dialog.sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: 88dvh; padding: 0; border: 0; background: var(--card); color: var(--ink); border-radius: 24px 24px 0 0; overflow: visible; }
-  dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in 220ms var(--ease); }
+  dialog.sheet { --ra: 100%; --mo: 1; transition: transform 200ms var(--ease); position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: 88dvh; padding: 0; border: 0; background: var(--card); color: var(--ink); border-radius: 24px 24px 0 0; overflow: visible; }
+  dialog.sheet[open] { display: flex; flex-direction: column; animation: tam-len 250ms var(--ease); }
   dialog.sheet::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); animation: fade-in 200ms; }
-  @media (min-width: 48rem) { dialog.sheet { inset: 0; margin: auto; height: fit-content; border-radius: 24px; } }
+  dialog.sheet.out { pointer-events: none; animation: tam-xuong 180ms ease-in forwards; }
+  dialog.sheet.out::backdrop { animation: mo-dan 180ms forwards; }
+  @media (min-width: 48rem) { dialog.sheet { --ra: 24px; --mo: 0; inset: 0; margin: auto; height: fit-content; border-radius: 24px; } }
 
-  .roll-in { animation: roll-in 700ms var(--ease) both; }
-  .bloom { animation: fade-in 220ms 620ms both; }
+  /* Chuyển động đi từ hai thứ: gió thổi qua phố (mái hiên ở trên, tranh ở phong.css) và chiếc xe lăn bánh.
+     Chỉ động transform và opacity. Màn làm việc 150 đến 260ms và luôn bấm được ngay, không chờ hiệu ứng. */
+  .roll-in { animation: roll-in 700ms var(--ease) backwards; }
+  .roll-in .banh, .stall .banh { animation: quay 700ms var(--ease) backwards; }
+  .bloom { animation: fade-in 220ms 620ms backwards; }
   .skeleton { background: var(--mute); border-radius: 10px; animation: pulse 1.1s ease-in-out infinite alternate; }
-  @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
+  /* Xe vào sơ đồ: từ giữa đường tấp vào chỗ ở hai bên */
+  .stall { --xa: 34px; --vong: 0.7turn; animation: roll-in 420ms var(--ease) backwards; animation-delay: calc(var(--p) * 40ms); }
+  .stall .banh { animation-duration: 420ms; animation-delay: calc(var(--p) * 40ms); }
+  .stall[data-side="B"] { --xa: -34px; --vong: -0.7turn; }
+  .stall[aria-pressed="true"] .cart, .stall .cart[data-on="1"], nav a[aria-current="page"] svg { animation: nhun 380ms var(--ease); }
+  /* Vật chạy từ chỗ cũ sang chỗ mới, xem useGlide: --i là chỗ đang đứng */
+  .xe-buoc { position: absolute; left: 0; bottom: 2px; transform: translateX(calc((3 + (var(--i) - 1) * 11.75) * 1cqw)); }
+  .xe-buoc > .cart { height: 28px; translate: -50% 0; }
+  .xe-buoc .banh { transform: rotate(calc(var(--i) * 1turn)); }
+  .xe-buoc, .xe-buoc .banh { transition: transform 600ms var(--ease); }
+  .vach { position: absolute; top: -1px; left: 0; width: 20%; height: 3px; transform: translateX(calc(var(--i) * 100%)); transition: transform 320ms var(--ease), opacity 200ms; }
+  .vach::before { content: ""; display: block; width: 34px; height: 100%; margin: auto; border-radius: 0 0 3px 3px; background: var(--blue); }
+  /* Màn mới trượt vào theo đúng hướng đi, các khối nối đuôi nhau. data-huong do Root đặt. 16px vừa bằng lề trang nên không sinh cuộn ngang; hàng tràn lề (-mx-4) chỉ mờ dần */
+  .lop > :not(.lop) { animation: vao 260ms var(--ease) backwards; }
+  .lop > :nth-child(2) { animation-delay: 35ms; }
+  .lop > :nth-child(3) { animation-delay: 70ms; }
+  .lop > :nth-child(n + 4) { animation-delay: 105ms; }
+  [data-huong="toi"] { --tu: 16px, 0; }
+  [data-huong="lui"] { --tu: -16px, 0; }
+  .lop > [class*="-mx-4"] { --tu: 0, 0; }
+  [data-huong="dung"] .lop > *, .lop > .yen { animation: none; }   /* yen: con đường 9 bước đứng yên, chỉ chiếc xe chạy */
+  .noi { animation: noi 240ms var(--ease); }
+  .so { display: inline-block; animation: so 260ms var(--ease); }
+  .peer:checked + span > svg { animation: danh 240ms var(--ease); }
+  /* Đang chờ máy chủ: vạch đường chạy dưới đáy nút */
+  button[aria-busy="true"] { position: relative; overflow: hidden; }
+  button[aria-busy="true"]::after { content: ""; position: absolute; inset: auto -30px 0 0; height: 4px; background: repeating-linear-gradient(90deg, currentColor 0 16px, transparent 16px 30px); animation: duong 600ms linear infinite; }
+  @keyframes mai { 18% { transform: scaleY(1.45) skewX(-18deg); } 38% { transform: scaleY(0.82) skewX(-2deg); } 58% { transform: scaleY(1.14) skewX(-11deg); } 80% { transform: skewX(-1deg); } }
+  @keyframes tam-len { from { transform: translateY(var(--ra)); opacity: var(--mo); } }
+  @keyframes tam-xuong { to { transform: translateY(var(--ra)); opacity: var(--mo); } }
   @keyframes fade-in { from { opacity: 0; } }
+  @keyframes mo-dan { to { opacity: 0; } }
   @keyframes pulse { to { opacity: 0.5; } }
-  @keyframes roll-in { from { transform: translateX(-110vw); } }
+  @keyframes roll-in { from { transform: translateX(var(--xa, -110px)); opacity: 0; } 40% { opacity: 1; } }
+  @keyframes quay { from { transform: rotate(var(--vong, -1.2turn)); } }
+  @keyframes nhun { 35% { transform: translateY(-7px); } 68% { transform: scale(1.06, 0.92); } }
+  @keyframes vao { from { transform: translate(var(--tu, 0, 14px)); opacity: 0; } }
+  @keyframes noi { from { transform: translateY(24px); opacity: 0; } }
+  @keyframes so { from { transform: translateY(-0.5em); opacity: 0; } }
+  @keyframes danh { from { transform: scale(0.2) rotate(-25deg); opacity: 0; } }
+  @keyframes duong { to { transform: translateX(-30px); } }
 }
 
 /* Người mắt kém phóng chữ trong cài đặt máy (từ khoảng 130% trên điện thoại; rem ở đây theo cỡ chữ đó, xem biến thể big: ở đầu tệp).
@@ -152,14 +197,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
-  .roll-in { animation-name: fade-in; animation-duration: 200ms !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .roll-in, .stall, .noi, .lop > :not(.lop), dialog.sheet[open] { animation-name: fade-in; animation-duration: 200ms !important; }
 }
 
 /* Trang in: bảng giá A4, mã QR dán xe A6, biên bản */
 /* Chrome in nền gradient lặp ra giấy bị sai hình, nên trang in cắt diềm mái che bằng mặt nạ SVG */
 .print-page { --head: var(--sun); --head-ink: var(--ink); }   /* bảng giá và mã dán xe in ra luôn một màu */
-.print-page .awning::after { background: var(--sun); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='11'%3E%3Ccircle cx='12' r='11.2'/%3E%3C/svg%3E") 0 0 / 24px 11px repeat-x; }
+.print-page .awning::after { animation: none; background: var(--sun); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='11'%3E%3Ccircle cx='12' r='11.2'/%3E%3C/svg%3E") 0 0 / 24px 11px repeat-x; }
 dialog.print-page { margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; padding: 12px; border: 0; overflow: auto; background: var(--mute); color: var(--ink); }
 @media print {
   html, body, #root { height: auto; background: var(--card); }

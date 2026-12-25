@@ -14,7 +14,7 @@ export function Component() {
   const q = useRpc('get_home', undefined, { refetchInterval: 60_000 });
   return (
     <Screen head={<HomeHead me={me!} />}>
-      <div className="pt-1">{me?.unit?.status === 'locked' && <div className="mb-4"><Note tone="bad">Tài khoản đang bị khóa{me.unit.lock_reason ? `: ${me.unit.lock_reason}` : ''}. Đơn vị vẫn xem được đơn cũ.</Note></div>}
+      <div className="lop pt-1">{me?.unit?.status === 'locked' && <div className="mb-4"><Note tone="bad">Tài khoản đang bị khóa{me.unit.lock_reason ? `: ${me.unit.lock_reason}` : ''}. Đơn vị vẫn xem được đơn cũ.</Note></div>}
         <Load q={q} rows={3}>{(h) => <Body h={h} />}</Load></div>
     </Screen>
   );
@@ -34,8 +34,8 @@ function Body({ h }: { h: Home }) {
   useTick(20_000);
   const tasks = nextTasks(h, now()), coming = h.sessions.filter((b) => Date.parse(b.ends_at) > now());
   return (
-    <div className="space-y-5 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-6 lg:space-y-0">
-      <section aria-label="Việc tiếp theo" className="space-y-3">
+    <div className="lop space-y-5 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-6 lg:space-y-0">
+      <section aria-label="Việc tiếp theo" className="lop space-y-3">
         {tasks.slice(0, 3).map((t, i) => (
           <div key={t.key} className={`rounded-card p-4 ${i === 0 ? 'bg-sun' : 'border border-line bg-card'}`}>
             {i === 0 && <p className="text-note font-semibold">Việc tiếp theo</p>}
@@ -46,7 +46,7 @@ function Body({ h }: { h: Home }) {
         ))}
         {!tasks.length && <Card><Empty title="Chưa có việc gì cần làm">BQL mở đăng ký vào thứ Sáu hằng tuần.</Empty></Card>}
       </section>
-      <div className="space-y-5">
+      <div className="lop space-y-5">
         <section><H2>Lịch bán sắp tới</H2>
           {coming.length ? <ul className="space-y-2">{coming.map((b) => { const Icon = b.part === 'S' ? Sunrise : Sunset, live = Date.parse(b.starts_at) <= now(); return (
             <li key={b.id}><Link to={`/buoi-ban/${b.id}`} className={`flex items-center gap-3 rounded-card p-3 ${b.part === 'S' ? 'bg-morning' : 'bg-afternoon'}`}><Cart n={b.cart} state="confirmed" className="h-14 shrink-0" /><span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 font-semibold"><Icon size={18} aria-hidden />{dow(b.date)} {dm(b.date)}</span><span className="num text-sm">{partName(b.part)}, {hm(b.starts_at)} đến {hm(b.ends_at)}</span></span>{live ? <span className="rounded-full bg-coral px-2.5 py-1 text-note font-semibold">Đang bán</span> : b.date === isoDay(now()) && <span className="rounded-full bg-coral px-2.5 py-1 text-note font-semibold">Hôm nay</span>}<ChevronRight size={20} aria-hidden /></Link></li>); })}</ul>

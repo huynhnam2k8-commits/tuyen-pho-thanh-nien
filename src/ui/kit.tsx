@@ -1,11 +1,22 @@
 import { Check as CheckIcon, ChevronLeft, CircleAlert, RotateCw, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
 import { now } from '../data/clock';
 import { left } from '../domain/time';
 import { Cart } from './Cart';
 import { Scene } from './Scene';
+
+/* ---------- Chuyển động dùng chung ---------- */
+/** Hướng của lần chuyển màn sắp tới: nút Quay lại và thanh tab đặt trước, Root đọc rồi xóa */
+export const nav: { huong?: 'toi' | 'lui' } = {};
+const spots: Record<string, number> = {};
+/** Vật chạy từ chỗ cũ sang chỗ mới, kể cả khi hai chỗ nằm ở hai màn khác nhau. Gắn ref và style vào vật đó, CSS dùng --i. Chưa có chỗ mới (-1) thì đứng yên */
+export function useGlide(name: string, at: number) {
+  const ref = useRef<HTMLSpanElement>(null), [i, set] = useState(spots[name] ?? Math.max(at, 0));
+  useLayoutEffect(() => { if (at < 0) return; ref.current?.getBoundingClientRect(); spots[name] = at; set(at); }, [name, at]);   // đo để trình duyệt ghi nhận chỗ cũ trước
+  return { ref, style: { '--i': i } as CSSProperties };
+}
 
 /* ---------- Nút ---------- */
 type Look = 'main' | 'plain' | 'danger' | 'text' | 'sun';
@@ -17,7 +28,7 @@ const LOOKS: Record<Look, string> = {
   sun: 'bg-sun text-ink',
 };
 const btn = (look: Look, small?: boolean, wide?: boolean) =>
-  `inline-flex items-center justify-center gap-2 rounded-btn text-center font-semibold transition-transform duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 ${small ? 'min-h-11 px-3.5 py-1.5 text-sm' : 'min-h-[52px] px-5 py-2'} ${wide ? 'w-full' : ''} ${LOOKS[look]}`;
+  `inline-flex items-center justify-center gap-2 rounded-btn text-center font-semibold transition-transform duration-150 ease-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 ${small ? 'min-h-11 px-3.5 py-1.5 text-sm' : 'min-h-[52px] px-5 py-2'} ${wide ? 'w-full' : ''} ${LOOKS[look]}`;
 
 export function Button({ look = 'main', small, wide, busy, icon: Icon, className = '', children, ...rest }: ComponentProps<'button'> & { look?: Look; small?: boolean; wide?: boolean; busy?: string | false; icon?: LucideIcon }) {
   return (
@@ -128,17 +139,19 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef(0), foot = useFoot(!!footer);
   useModal(ref);
-  const pull = (y: number) => { if (ref.current) ref.current.style.transform = y > 0 ? `translateY(${y}px)` : ''; };
+  const pull = (y: number) => { const s = ref.current?.style; if (s) { s.transform = y > 0 ? `translateY(${y}px)` : ''; s.transition = y ? 'none' : ''; } };
+  // Trượt xuống xong mới báo đóng. Gỡ lớp trước khi báo, để chỗ nào không chịu đóng thì tấm vẫn hiện lại
+  const leave = () => { const d = ref.current; if (!d || d.classList.contains('out')) return; d.classList.add('out'); setTimeout(() => { d.classList.remove('out'); onClose(); }, 170); };
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); leave(); }} onClick={(e) => e.target === ref.current && leave()}>
       <div className="flex shrink-0 touch-none items-center gap-2 px-4 pt-2 pb-1"
         onPointerDown={(e) => { if ((e.target as Element).closest('button')) return; drag.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => drag.current && pull(e.clientY - drag.current)}
-        onPointerUp={(e) => { if (drag.current && e.clientY - drag.current > 90) onClose(); else pull(0); drag.current = 0; }}
+        onPointerUp={(e) => { if (drag.current && e.clientY - drag.current > 90) leave(); else pull(0); drag.current = 0; }}
         onPointerCancel={() => { drag.current = 0; pull(0); }}>
         <span aria-hidden className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-line md:hidden" />
         <h2 className="min-w-0 flex-1 py-2 text-lg font-semibold">{title}</h2>
-        <IconButton icon={X} label="Đóng" onClick={onClose} />
+        <IconButton icon={X} label="Đóng" onClick={leave} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
       {footer && <div ref={foot} className="shrink-0 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
@@ -165,7 +178,7 @@ export function Toasts() {
     // Lỗi không tự ẩn nên bấm xuyên qua được phần chữ; máy tính thì nằm giữa thanh nút, không che sơ đồ
     <div ref={ref} popover="manual" role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-auto bottom-[calc(66px+var(--foot,0px)+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4 lg:bottom-2">
       {list.map((t) => (
-        <div key={t.id} className={`flex items-center gap-2 rounded-btn py-1.5 pr-1.5 pl-4 text-sm font-semibold ${t.bad ? 'bg-bad text-bad-ink outline-2 outline-red' : 'bg-ink text-white'}`}>
+        <div key={t.id} className={`noi flex items-center gap-2 rounded-btn py-1.5 pr-1.5 pl-4 text-sm font-semibold ${t.bad ? 'bg-bad text-bad-ink outline-2 outline-red' : 'bg-ink text-white'}`}>
           <span className="min-w-0 flex-1 py-1.5">{t.text}</span>
           {t.undo && <button type="button" className="pointer-events-auto min-h-11 px-2 text-sun underline" onClick={() => { t.undo!(); setToasts(toasts.filter((x) => x.id !== t.id)); }}>Hoàn tác</button>}
           <button type="button" aria-label="Ẩn" className="pointer-events-auto grid size-11 place-items-center" onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}><X size={18} aria-hidden /></button>
@@ -183,7 +196,7 @@ export const Skeleton = ({ rows = 3, className = 'h-20' }: { rows?: number; clas
 );
 export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
   <div className="mx-auto flex max-w-sm flex-col items-center px-4 py-8 text-center">
-    <div className="relative mb-3 w-full max-w-60"><div className="absolute inset-x-0 bottom-0 h-5 rounded-lg bg-road" /><Cart n={0} state="free" className="relative mx-auto h-24 pb-1.5 [&_text]:hidden" /></div>
+    <div className="relative mb-3 w-full max-w-60"><div className="absolute inset-x-0 bottom-0 h-5 rounded-lg bg-road" /><Cart n={0} state="free" className="roll-in relative mx-auto h-24 pb-1.5 [&_text]:hidden" /></div>
     <p className="text-lg font-semibold">{title}</p>{children && <div className="mt-1 text-ink-2">{children}</div>}{action && <div className="mt-4">{action}</div>}
   </div>
 );
@@ -200,13 +213,13 @@ export function Screen({ title, sub, back, right, footer, head, children, wide }
       {head ?? (
         <header className="z-10 shrink-0 border-b border-line bg-card pt-[env(safe-area-inset-top)]">
           <div className={`mx-auto flex min-h-14 flex-wrap items-center gap-x-1 px-2 ${width}`}>
-            {back ? <IconButton icon={ChevronLeft} label="Quay lại" onClick={() => (back === true ? go(-1) : go(back))} /> : <span className="w-2" />}
+            {back ? <IconButton icon={ChevronLeft} label="Quay lại" onClick={() => { nav.huong = 'lui'; if (back === true) go(-1); else void go(back); }} /> : <span className="w-2" />}
             <div className="min-w-0 flex-[1_1_8rem] py-1.5"><h1 className={`leading-tight font-semibold ${sub ? 'text-lg' : 'text-[1.25rem]'}`}>{title}</h1>{sub && <p className="text-note leading-tight text-ink-2">{sub}</p>}</div>
             {right}
           </div>
         </header>
       )}
-      <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain big:overflow-visible">{head && <Scene />}<div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
+      <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain big:overflow-visible">{head && <Scene />}<div className={`lop mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
       {footer && <div ref={foot} className="shrink-0 border-t border-line bg-card"><div className={`mx-auto px-4 py-2.5 ${width}`}>{footer}</div></div>}
     </div>
   );
@@ -224,5 +237,9 @@ export function Countdown({ to, onEnd, prefix = '' }: { to: string; onEnd?: () =
   const cb = useRef(onEnd);
   cb.current = onEnd;
   useEffect(() => { if (done) cb.current?.(); }, [done]);
-  return <span className="num">{prefix}{left(ms)}</span>;
+  const text = prefix + left(ms), parts = text.split(/(\d)/), was = useRef(parts), rolls = useRef<boolean[]>([]);
+  // Chữ số nào đổi thì chữ số đó lăn vào, lúc mới mở thì đứng yên; trình đọc màn hình đọc trọn một câu
+  parts.forEach((x, i) => { if (i % 2 && x !== was.current[i]) rolls.current[i] = true; });
+  was.current = parts;
+  return <span role="timer" aria-label={text} className="num"><span aria-hidden>{parts.map((x, i) => (rolls.current[i] ? <span key={i + x} className="so">{x}</span> : x))}</span></span>;
 }

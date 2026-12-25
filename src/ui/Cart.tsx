@@ -17,11 +17,12 @@ export function CartSymbol() {
         <path d="M12 59h80v15a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z" fill="var(--body)" stroke="var(--edge)" strokeWidth="1.5" />
         <path d="M38.5 65v9M65.5 65v9" stroke="var(--edge)" strokeWidth="1.5" opacity="0.5" />
         <rect x="6" y="54" width="92" height="7" rx="3" fill="var(--deep)" />
-        <circle cx="30" cy="80" r="8.5" fill="var(--card)" stroke="var(--deep)" strokeWidth="4" />
-        <circle cx="74" cy="80" r="8.5" fill="var(--card)" stroke="var(--deep)" strokeWidth="4" />
-        <circle cx="30" cy="80" r="2" fill="var(--deep)" />
-        <circle cx="74" cy="80" r="2" fill="var(--deep)" />
         <rect x="4" y="4" width="96" height="29" rx="9" fill="var(--roof)" stroke="var(--edge)" strokeWidth="1.5" />
+      </symbol>
+      <symbol id="banh" viewBox="0 0 22 22">
+        <circle cx="11" cy="11" r="8.5" fill="var(--card)" stroke="var(--deep)" strokeWidth="4" />
+        <path d="M11 5v12M5 11h12" stroke="var(--deep)" strokeWidth="1.4" />
+        <circle cx="11" cy="11" r="2" fill="var(--deep)" />
       </symbol>
     </svg>
   );
@@ -31,6 +32,7 @@ export function Cart({ n, state, alert, className = '' }: { n: number; state: Sl
   return (
     <svg viewBox="0 0 104 92" className={`cart ${className}`} data-on={isOn(state) ? 1 : 0} aria-hidden>
       <use href="#xe" />
+      {[30, 74].map((x) => <use key={x} href="#banh" className="banh" x={x - 11} y="69" width="22" height="22" style={{ transformOrigin: `${x}px 80px` }} />)}
       <text x="52" y="27" textAnchor="middle" fontSize="24" fontWeight="800" fill="var(--num)">{n}</text>
       {alert ? (
         <g><circle cx="88" cy="10" r="9.5" fill="var(--warn)" stroke="var(--warn-ink)" strokeWidth="1.5" /><path d="M88 5v6.5M88 14.2v.6" stroke="var(--warn-ink)" strokeWidth="2.5" strokeLinecap="round" /></g>
