@@ -29,7 +29,7 @@ export function Component() {
           <input type="text" name="username" autoComplete="username" value={q.data.login} readOnly hidden />
           <Input label="Đặt mật khẩu" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} hint="Từ 10 ký tự, không chứa tên đơn vị. BQL không biết mật khẩu này." error={err} required />
           <Input label="Gõ lại mật khẩu" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required />
-          <Button type="submit" wide busy={busy && 'Đang lưu…'} disabled={pw.length < 10}>Lưu và đăng nhập</Button>
+          <Button type="submit" wide busy={busy && 'Đang lưu…'} disabled={pw.length < 10 || !again}>Lưu và đăng nhập</Button>
           <p className="text-sm text-ink-2">Liên kết này dùng một lần. Đơn vị tự giữ mật khẩu, không chia sẻ cho người ngoài.</p>
         </form></Card>)}</div>
     </Screen>

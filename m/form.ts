@@ -24,8 +24,14 @@ export async function mountBuyerForm(root: HTMLElement, token: string, rpc: Rpc,
   if (!page.open) { fail(TEXT.BUYER_CLOSED); return () => {}; }
 
   const mine = saved(), idem = crypto.randomUUID();
-  const field = (label: string, i: number, extra: Partial<HTMLInputElement>) => { const input = el('input', { type: 'text', required: true, value: mine?.[i] ?? '', autocomplete: 'off', ...extra }); return { input, row: el('label', {}, label, input) }; };
-  const name = field('Họ tên', 0, { maxLength: 80, autocomplete: 'name' }), code = field('MSSV', 1, { inputMode: 'numeric', maxLength: 14, pattern: '[0-9 ]{8,14}', title: 'Mã số sinh viên, chỉ có số' }), cls = field('Lớp hoặc khóa', 2, { maxLength: 30, placeholder: 'YK1' });
+  const field = (label: string, i: number, extra: Partial<HTMLInputElement>) => {
+    const input = el('input', { type: 'text', required: true, value: mine?.[i] ?? '', autocomplete: 'off', ...extra });
+    // Câu nhắc có sẵn của trình duyệt theo tiếng của máy, nên đặt lại bằng tiếng Việt
+    input.oninvalid = () => input.setCustomValidity(input.value.trim() ? extra.title ?? '' : 'Bạn điền ô này nhé.');
+    input.oninput = () => input.setCustomValidity('');
+    return { input, row: el('label', {}, label, input) };
+  };
+  const name = field('Họ tên', 0, { maxLength: 80, autocomplete: 'name' }), code = field('MSSV', 1, { inputMode: 'numeric', maxLength: 14, pattern: '[0-9 ]{8,14}', title: 'MSSV chỉ có chữ số, ghi đủ như trên thẻ sinh viên.' }), cls = field('Lớp hoặc khóa', 2, { maxLength: 30, placeholder: 'YK1' });
   const keep = el('input', { type: 'checkbox', checked: !!mine }), error = el('p', { class: 'loi', hidden: true }), send = el('button', { type: 'submit' }, 'Gửi');
   error.setAttribute('role', 'alert');
   const form = el('form', {}, name.row, code.row, cls.row, el('label', { class: 'nho' }, keep, 'Nhớ trên máy tôi'), error, send,

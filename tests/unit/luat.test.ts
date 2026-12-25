@@ -1,4 +1,5 @@
 // Luật tính toán thuần: không mạng, không cơ sở dữ liệu.
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { Home, MyBooking, Order, Week } from '../../src/data/types';
 import { proposeAssignment, type Wish } from '../../src/domain/arrange';
@@ -138,4 +139,11 @@ describe('Sao kê và tệp', () => {
     expect(['=1+1', '+84', '-1', '@x', '0001', 'Trà'].map(safe)).toEqual(["'=1+1", "'+84", "'-1", "'@x", '0001', 'Trà']);
     expect(csv([['=cmd()', 'a"b']])).toBe('\ufeff"\'=cmd()","a""b"');
   });
+});
+
+test('Trang người mua dùng đúng bảng màu chung', () => {
+  const vars = (f: string) => Object.fromEntries([...readFileSync(new URL('../../' + f, import.meta.url), 'utf8').matchAll(/(--[\w-]+): (#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2].toUpperCase()]));
+  const all = vars('src/ui/theme.css'), own = vars('m/m.css');
+  expect(Object.keys(own).length).toBeGreaterThan(8);
+  expect(own).toEqual(Object.fromEntries(Object.keys(own).map((k) => [k, all[k]])));
 });

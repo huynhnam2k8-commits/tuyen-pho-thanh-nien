@@ -271,7 +271,13 @@ test('Trọn một buổi bán: nhận xe, bày hàng, người mua trên máy t
   const buyer = await device(browser, page);
   await buyer.goto(link);
   await expect(buyer.getByRole('heading', { name: 'Chi hội SV Sông Hậu' })).toBeVisible();
+  const hint = (label: string) => buyer.getByLabel(label).evaluate((e: HTMLInputElement) => e.validationMessage);
+  await buyer.getByRole('button', { name: 'Gửi' }).click();
+  expect(await hint('Họ tên')).toBe('Bạn điền ô này nhé.');
   await buyer.getByLabel('Họ tên').fill('Nguyễn Thử Một');
+  await buyer.getByLabel('MSSV').fill('CT12');
+  await buyer.getByRole('button', { name: 'Gửi' }).click();
+  expect(await hint('MSSV')).toBe('MSSV chỉ có chữ số, ghi đủ như trên thẻ sinh viên.');
   await buyer.getByLabel('MSSV').fill('0001234567');
   await buyer.getByLabel('Lớp hoặc khóa').fill('YK48');
   const t = Date.now();
