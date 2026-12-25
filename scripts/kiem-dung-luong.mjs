@@ -11,7 +11,7 @@ const css = (keys) => [...new Set([...need(keys)].flatMap((k) => m[k].css ?? [])
 const rows = [
   ['Khách mở trang chính', js(['index.html']), 170],
   ['Đơn vị mở trang chủ', js(['index.html', 'src/data/supabase/backend.ts', Object.keys(m).find((k) => /UnitHome/.test(k))]), 170],
-  ['Trang phiếu người mua (cả trang)', js(['m/index.html']) + css(['m/index.html']) + gz('m/index.html'), 40],
+  ['Trang phiếu người mua (cả trang)', js(['m/index.html']) + css(['m/index.html']) + gz('m/index.html') + gz('logo-ctump.png'), 40],
 ];
 let bad = false;
 for (const [name, bytes, max] of rows) { const kb = bytes / 1000, over = kb > max; bad ||= over; console.log(`${over ? 'VƯỢT' : 'đạt '}  ${name}: ${kb.toFixed(1)}KB sau nén, mức ${max}KB`); }

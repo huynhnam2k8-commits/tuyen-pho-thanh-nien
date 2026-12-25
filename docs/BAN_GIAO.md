@@ -80,7 +80,7 @@ Muốn tách hẳn khỏi các web khác trên cùng tài khoản GitHub thì l�
 
 ## Hình và phông
 
-Logo và bốn biểu tượng nằm trong `public/`: `logo-ctump.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`. Thay tệp, giữ tên, đẩy mã. Logo dùng nguyên bản.
+Logo và bốn biểu tượng nằm trong `public/`: `logo-ctump.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`. Thay tệp, giữ tên, đẩy mã. Logo thu nhỏ còn 168px từ hình gốc 1200px, không vẽ lại, không đổi màu, không cắt. Trang phiếu người mua tải cả logo mà phải dưới 40KB nên giữ tệp này dưới 20KB.
 
 Phông Be Vietnam Pro, giấy phép OFL, nằm trong `src/ui/fonts`. Đã bỏ phần hinting và ký tự nước ngoài cho nhẹ, thêm bộ số đều bề ngang.
 

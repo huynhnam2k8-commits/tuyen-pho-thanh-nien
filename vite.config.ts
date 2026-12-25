@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwind from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -52,7 +52,6 @@ export default defineConfig(({ mode, command }) => {
   const base = demo ? './' : site.base;
   return {
     base,
-    define: { __LOGO__: existsSync('public/logo-ctump.png') },
     plugins: [
       react(), tailwind(), csp(env.VITE_SUPABASE_URL ?? '', env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '', demo), realPages(),
       VitePWA({

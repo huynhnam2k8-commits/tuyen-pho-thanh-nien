@@ -90,7 +90,7 @@ Những người sau thì quản trị tự thêm trong web, không phải vào 
 5. Đưa mã lên nhánh `main`, bằng GitHub Desktop hoặc `git push`. Trước khi đẩy, xem danh sách tệp: không có `.env`, `private/`, tệp `.csv`, ảnh biên lai.
 6. Mở thẻ *Actions*, chờ hai việc *kiem-thu* và *dang* xanh, khoảng 10 đến 15 phút. Hỏng bước nào thì web không đăng, bản cũ vẫn chạy.
 
-Hình cần thêm trước khi đăng: `logo-ctump.png` và bốn biểu tượng trong thư mục `hinh`, chép vào `public/`, giữ nguyên tên. Chưa có logo thì đầu trang chỉ hiện chữ.
+Logo trường đã có trong `public/`. Bốn biểu tượng cài web lên điện thoại hiện là hình chiếc xe do web vẽ, muốn dùng hình trong thư mục `hinh` thì chép đè vào `public/`, giữ nguyên tên.
 
 ## 7. Lần đầu mở web
 
