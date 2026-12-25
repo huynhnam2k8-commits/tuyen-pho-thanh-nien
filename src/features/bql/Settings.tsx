@@ -52,12 +52,14 @@ function useSaveSettings(d: SettingsPage) {
   }, () => { toast('Đã lưu'); done?.(); });
   return { save, bad, live, next, busy: act.busy };
 }
+/** Lưu xong chỉ bỏ những ô đã gửi, giữ ô gõ thêm trong lúc chờ máy chủ */
+const unsent = (sent: Record<string, any>) => (o: Record<string, any>) => Object.fromEntries(Object.entries(o).filter(([k, x]) => x !== sent[k]));
 function Fields({ d, keys }: { d: SettingsPage; keys: string[] }) {
   const { save, bad, live, next, busy } = useSaveSettings(d), s = d.settings as Record<string, any>, [v, setV] = useState<Record<string, any>>({}), [also, setAlso] = useState(false);
   const get = (k: string) => (k in v ? v[k] : s[k]), changed = keys.filter((k) => k in v && !same(v[k], s[k])), byWeek = changed.some((k) => FIELDS[k].week);
   const say = (k: string, x: any) => { const f = FIELDS[k]; return x === null || x === '' ? f.empty ?? 'để trống' : f.type === 'time' ? String(x).slice(0, 5) : f.type === 'money' ? vnd(x) : f.type === 'bool' ? (x ? 'bật' : 'tắt') : f.type === 'choice' ? f.options!.find(([o]) => o === x)?.[1] : f.type === 'lines' ? `${x.length} dòng có sẵn` : `${x}${f.unit ? ' ' + f.unit : ''}`; };
   return (
-    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void save(Object.fromEntries(changed.map((k) => [k, v[k]])), byWeek && also && live ? live.id : null, () => { setV({}); setAlso(false); }); }}>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void save(Object.fromEntries(changed.map((k) => [k, v[k]])), byWeek && also && live ? live.id : null, () => { setV(unsent(v)); setAlso(false); }); }}>
       <div className="grid items-start gap-x-6 gap-y-5 sm:grid-cols-2">{keys.map((k) => { const f = FIELDS[k], x = get(k), set = (y: unknown) => setV((o) => ({ ...o, [k]: y })), err = bad?.field === k && bad.text; return (
         <div key={k} className={f.type === 'lines' || f.type === 'choice' ? 'sm:col-span-2' : ''}>
           {f.type === 'bool' ? <Tick checked={!!x} onChange={(e) => set(e.target.checked)}><b className="font-semibold">{f.label}</b>{f.hint && <span className="block text-note text-ink-2">{f.hint}</span>}</Tick>
@@ -132,7 +134,7 @@ function DocSheet({ kind, name, onClose }: { kind: DocKind; name: string; onClos
 }
 function Templates({ d }: { d: SettingsPage }) {
   const act = useAct(), [v, setV] = useState<Record<string, string>>({}), dirty = d.templates.filter((t) => t.key in v && v[t.key] !== t.body);
-  return <><p className="text-ink-2">Chữ trong ngoặc nhọn như {'{tuan}'} tự điền từ dữ liệu khi soạn tin. Đừng đổi tên chữ trong ngoặc.</p>{d.templates.map((t) => { const words = [...new Set(t.body.match(/\{\w+\}/g) ?? [])], odd = (v[t.key]?.match(/\{\w+\}/g) ?? []).filter((x) => !words.includes(x)); return <Area key={t.key} label={t.title} rows={5} value={v[t.key] ?? t.body} maxLength={4000} onChange={(e) => setV({ ...v, [t.key]: e.target.value })} hint={`Dùng được: ${words.join(' ')}`} error={odd.length > 0 && `Web không hiểu ${odd.join(' ')}`} />; })}<Button wide disabled={!dirty.length} busy={act.busy && 'Đang lưu…'} onClick={() => act.run(() => call('save_lists', { p_templates: dirty.map((t) => ({ key: t.key, body: v[t.key] })) }), () => { toast('Đã lưu mẫu tin'); setV({}); })}>Lưu mẫu tin</Button></>;
+  return <><p className="text-ink-2">Chữ trong ngoặc nhọn như {'{tuan}'} tự điền từ dữ liệu khi soạn tin. Đừng đổi tên chữ trong ngoặc.</p>{d.templates.map((t) => { const words = [...new Set(t.body.match(/\{\w+\}/g) ?? [])], odd = (v[t.key]?.match(/\{\w+\}/g) ?? []).filter((x) => !words.includes(x)); return <Area key={t.key} label={t.title} rows={5} value={v[t.key] ?? t.body} maxLength={4000} onChange={(e) => setV((o) => ({ ...o, [t.key]: e.target.value }))} hint={`Dùng được: ${words.join(' ')}`} error={odd.length > 0 && `Web không hiểu ${odd.join(' ')}`} />; })}<Button wide disabled={!dirty.length} busy={act.busy && 'Đang lưu…'} onClick={() => act.run(() => call('save_lists', { p_templates: dirty.map((t) => ({ key: t.key, body: v[t.key] })) }), () => { toast('Đã lưu mẫu tin'); setV(unsent(v)); })}>Lưu mẫu tin</Button></>;
 }
 /** Chỗ nhạy cảm nhất: quét thử, nhập lại mật khẩu và mã hai lớp, mọi người BQL đều được báo */
 function Account({ d }: { d: SettingsPage }) {

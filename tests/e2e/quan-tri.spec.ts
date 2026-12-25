@@ -116,8 +116,11 @@ test('Đổi giờ đóng riêng một tuần, tuần khác không đổi; đổ
   await expect(admin.getByText('Đã lưu').first()).toBeVisible();
   expect((await w()).map((x) => x.fee)).toEqual([25000, 25000, 30000]);  // tuần 80 đã chỉnh riêng nên giữ nguyên
   await admin.getByRole('button', { name: /Về giá trị ban đầu: 25\.000đ/ }).click();
+  // Máy chủ trả lời chậm: ô gõ thêm trong lúc chờ không được mất
+  await admin.route('**/rpc/update_settings', async (r) => { await new Promise((f) => setTimeout(f, 700)); await r.continue(); });
   await admin.getByRole('button', { name: 'Lưu', exact: true }).click();
   await admin.getByLabel('Chữ đầu của nội dung chuyển khoản').fill('TPTNXY');
+  await expect(admin.getByRole('button', { name: 'Đang lưu…' })).toHaveCount(0);
   await expect(admin.getByText(/dài 2[6-9]\/25 ký tự/)).toBeVisible();
   await admin.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(admin.getByText(/tối đa là 25/).first()).toBeVisible();
