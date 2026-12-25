@@ -46,12 +46,12 @@ function Stack({ orders }: { orders: ReviewOrder[] }) {
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">
       <div>
         {p ? <Zoomable key={p.path} bucket="minh-chung" path={p.path} alt={`Biên lai của ${o.unit.name}`} className="h-[38dvh] lg:h-[calc(100dvh-230px)]" /> : <Note tone="bad">Đơn này không có ảnh.</Note>}
-        <div className="flex items-center justify-between py-1"><Button small look="text" icon={ChevronLeft} disabled={at === 0} onClick={() => setAt(at - 1)}>Trước</Button><span className="num text-sm">{at + 1}/{list.length}{p && `, nộp ${hmDay(p.at)}`}</span><Button small look="text" disabled={at >= list.length - 1} onClick={() => setAt(at + 1)}>Sau<ChevronRight size={18} aria-hidden /></Button></div>
+        <div className="flex items-center justify-between py-1"><Button small look="text" icon={ChevronLeft} disabled={at === 0} onClick={() => setAt(at - 1)}>Trước</Button><span className="num text-sm">{at + 1}/{list.length}{p && `, nộp ${hm(p.at)} ${dm(p.at)}`}</span><Button small look="text" disabled={at >= list.length - 1} onClick={() => setAt(at + 1)}>Sau<ChevronRight size={18} aria-hidden /></Button></div>
       </div>
       <div className="space-y-3 pb-24 lg:pb-0">
         <Card className="divide-y divide-line py-1">
           <div className="flex items-center justify-between py-2"><span className="text-ink-2">Số tiền phải đúng</span><b className="num text-title font-extrabold">{vnd(o.amount)}</b></div>
-          <div className="flex items-center justify-between gap-2 py-2"><span className="shrink-0 text-ink-2">Nội dung</span><button type="button" title="Bấm để chép" className="num text-right font-extrabold [overflow-wrap:anywhere]" onClick={() => void copyText(o.transfer_text)}>{o.transfer_text}</button></div>
+          <div className="py-2"><span className="block text-sm text-ink-2">Nội dung</span><button type="button" title="Bấm để chép" className="num min-h-8 text-left font-extrabold [overflow-wrap:anywhere]" onClick={() => void copyText(o.transfer_text)}>{o.transfer_text}</button></div>
           <div className="flex items-center justify-between gap-2 py-2"><span className="text-ink-2">Chuyển trong khoảng</span><span className="num text-right font-semibold">{o.origin === 'unit' && !o.published ? `${hm(o.week.open_at)} đến ${hm(o.week.close_at)} ngày ${dm(o.week.close_at)}` : `từ ${hmDay(o.created_at)}`}</span></div>
         </Card>
         {flags.map((f) => <Note key={f} icon={TriangleAlert}>{f}</Note>)}
@@ -63,7 +63,7 @@ function Stack({ orders }: { orders: ReviewOrder[] }) {
         <Input label="Số tiền thực nhận" inputMode="numeric" className="num" value={got ? vnd(Number(got)) : ''} onChange={(e) => setGot(e.target.value.replace(/\D/g, '').slice(0, 9))} hint={Number(got) > o.amount ? `Dư ${vnd(Number(got) - o.amount)}, tự tạo khoản chờ hoàn` : undefined} />
         <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_1fr_1.4fr] gap-2 border-t border-line bg-card p-3 lg:static lg:grid-cols-4 lg:border-0 lg:bg-transparent lg:p-0">
           <div className="hidden lg:contents"><Button look="plain" className="px-2 text-sm" onClick={() => setSkipped((s) => [...s.filter((x) => x !== o.id), o.id])}>Để sau</Button></div>
-          <Button look="plain" className="px-2 text-sm" title="Phím K" onClick={() => setAsk('reject')}>Chưa hợp lệ</Button><Button look="plain" className="px-2 text-sm" title="Phím B" onClick={() => setAsk('fix')}>Trả lại</Button><Button className="px-2" title="Phím D" busy={act.busy && 'Đang lưu…'} onClick={() => approve()}>Đã xác nhận</Button>
+          <Button look="plain" className="px-1 text-sm" title="Phím K" onClick={() => setAsk('reject')}>Chưa hợp lệ</Button><Button look="plain" className="px-2 text-sm" title="Phím B" onClick={() => setAsk('fix')}>Trả lại</Button><Button className="px-2" title="Phím D" busy={act.busy && 'Đang lưu…'} onClick={() => approve()}>Đã xác nhận</Button>
         </div>
         <div className="lg:hidden"><Button look="text" wide small onClick={() => setSkipped((s) => [...s.filter((x) => x !== o.id), o.id])}>Để sau, xem đơn kế</Button></div>
         <p className="hidden text-sm text-ink-2 lg:block">Phím tắt: D xác nhận, B trả lại, K chưa hợp lệ, mũi tên chuyển đơn.</p>

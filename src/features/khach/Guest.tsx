@@ -1,4 +1,4 @@
-import { BookOpenText, LogIn, Megaphone, Phone, ScrollText, ShieldCheck, Sunrise, Sunset } from 'lucide-react';
+import { BookOpenText, Megaphone, Phone, ScrollText, ShieldCheck, Sunrise, Sunset } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Load, useAct, useMe, useRpc } from '../../app/query';
@@ -16,7 +16,7 @@ export function GuestHome() {
   return (
     <Screen head={
       <header className="awning z-10 shrink-0 pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-[1120px] items-center gap-3 px-4 py-3"><Logo size={52} /><div className="min-w-0 flex-1"><h1 className="text-[21px] leading-tight font-extrabold sm:text-title">Tuyến phố Thanh niên</h1><p className="text-note sm:text-sm">Trường Đại học Y Dược Cần Thơ</p></div><LinkButton small look="plain" icon={LogIn} to="/dang-nhap">Đăng nhập</LinkButton></div>
+        <div className="mx-auto flex max-w-[1120px] items-center gap-3 px-4 py-3"><Logo size={52} /><div className="min-w-0 flex-1"><h1 className="text-[21px] leading-tight font-extrabold sm:text-title">Tuyến phố <br className="sm:hidden" />Thanh niên</h1><p className="text-note sm:text-sm">Trường Đại học Y Dược Cần Thơ</p></div><LinkButton small look="plain" to="/dang-nhap">Đăng nhập</LinkButton></div>
       </header>}>
       <div className="space-y-5 pt-1"><Load q={q} tall rows={1}>{(d) => <Body d={d} />}</Load></div>
     </Screen>
@@ -36,7 +36,7 @@ function Body({ d }: { d: PublicToday }) {
     <>
       {live ? <section>
         <div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{d.now ? 'Hôm nay bán gì' : 'Buổi kế tiếp'}</h2>{d.now && <span className="rounded-full bg-coral px-2.5 py-1 text-note font-semibold">Đang bán</span>}</div>
-        <p className="mb-2 flex items-center gap-1.5 text-sm">{live.part === 'S' ? <Sunrise size={18} aria-hidden /> : <Sunset size={18} aria-hidden />}<span className="num">{partName(live.part)} {dow(live.date)} {dm(live.date)}, {hm(live.starts_at)} đến {hm(live.ends_at)}</span></p>
+        <p className="mb-2 flex items-center gap-1.5 text-sm">{live.part === 'S' ? <Sunrise size={18} aria-hidden /> : <Sunset size={18} aria-hidden />}<span className="num">{partName(live.part)} {dayShort(live.date)}, {hm(live.starts_at)} đến {hm(live.ends_at)}</span></p>
         <StreetMap stalls={publicStalls(d, live)} flipped={d.flipped} onPick={(c) => live.slots.some((x) => x.cart === c) && setOpen(c)} />
         <p className="mt-2 text-center text-sm text-ink-2">{isToday || d.now ? 'Bấm vào xe để xem món và giá.' : 'Món và giá hiện vào đúng ngày bán.'}</p>
       </section> : <Card><Empty title="Hiện chưa có buổi bán nào">{d.registration ? `Các đơn vị đăng ký tuần ${d.registration.week_no} lúc ${hmDay(d.registration.open_at)}.` : 'Bạn quay lại sau nhé.'}</Empty></Card>}

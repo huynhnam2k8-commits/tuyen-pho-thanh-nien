@@ -50,7 +50,7 @@ function Body({ o }: { o: Order }) {
           <p className="num text-hero leading-tight font-extrabold">{vnd(o.amount)}</p>
           {o.pay_to && <p className="text-sm">Người nhận: <b>{o.pay_to.name}</b></p>}
         </div>
-        <div className="mt-1 flex items-center gap-2"><div className="min-w-0 flex-1"><p className="text-note text-ink-2">Nội dung</p><b className="num text-[15px] font-semibold [overflow-wrap:anywhere]">{o.transfer_text}</b></div><Button small look="plain" className="px-3" onClick={() => void copyText(o.transfer_text, 'Đã chép nội dung')}>Chép</Button></div>
+        <div className="mt-1"><div className="flex items-center justify-between"><p className="text-sm text-ink-2">Nội dung</p><Button small look="plain" className="px-3" onClick={() => void copyText(o.transfer_text, 'Đã chép nội dung')}>Chép</Button></div><b className="num block text-sm font-extrabold [overflow-wrap:anywhere] min-[380px]:text-base">{o.transfer_text}</b></div>
         <div className="mt-3 border-t border-line pt-2.5"><h2 className="text-sm font-semibold">Bạn đang đặt</h2><ul className="mt-1 space-y-1.5 text-sm">{slots.map((b) => <li key={b.id} className={`rounded-xl px-3 py-1.5 ${b.part === 'S' ? 'bg-morning' : 'bg-afternoon'}`}><b className="font-semibold">Xe số {b.cart}</b>, {placeName(b.pos)}<br /><span className="num">{partName(b.part)}, {hm(b.starts_at)} đến {hm(b.ends_at)}, {dayLong(b.date)}</span></li>)}</ul><p className="mt-1.5 text-sm">Đơn vị: <b className="font-semibold">{o.unit.name}</b></p></div>
       </Card>
       <div className="space-y-4">

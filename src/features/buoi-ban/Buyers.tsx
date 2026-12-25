@@ -1,4 +1,4 @@
-import { Check, QrCode, RefreshCw, UserPlus, X } from 'lucide-react';
+import { Check, QrCode, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { refresh, showError, useAct, useOnline, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
@@ -37,7 +37,7 @@ export function Buyers({ b }: { b: MyBookingFull }) {
     <>
       <div className="flex items-baseline justify-between"><p>Đã ghi <b className="num text-title font-extrabold">{q.data?.confirmed ?? b.buyers}</b> người mua</p>{pending.length > 0 && <Badge tone="warn">{pending.length} phiếu chờ bạn xác nhận</Badge>}</div>
       {!live && <Note tone="mute">{now() < Date.parse(b.starts_at) ? `Ghi người mua mở lúc ${hm(b.starts_at)}.` : b.suspended_at ? 'Gian hàng đang tạm dừng nên không ghi người mua.' : until ? `Đã hết giờ bán. Phiếu còn chờ xác nhận được tới ${hm(b.report_until)}.` : 'Đã quá hạn báo cáo nên tên người mua được ẩn, chỉ còn con số.'}</Note>}
-      {(live || (until && !b.suspended_at && now() >= Date.parse(b.starts_at))) && <div className="flex gap-2"><Button className="flex-[2]" icon={QrCode} disabled={!live} onClick={() => setQr(true)}>Ghi người mua</Button><Button className="flex-1 px-2" look="plain" icon={UserPlus} onClick={() => setHand(true)}>Gõ giúp</Button></div>}
+      {(live || (until && !b.suspended_at && now() >= Date.parse(b.starts_at))) && <div className="flex gap-2"><Button className="flex-[2]" icon={QrCode} disabled={!live} onClick={() => setQr(true)}>Ghi người mua</Button><Button className="flex-1 px-2" look="plain" onClick={() => setHand(true)}>Gõ giúp</Button></div>}
       {queue.length > 0 && <Note>{queue.length} phiếu gõ lúc mất mạng đang nằm trong máy, có mạng sẽ tự gửi.</Note>}
       <ul className="space-y-2" aria-live="polite">{pending.map((r) => <li key={r.id} className="flex items-center gap-2 rounded-btn bg-morning p-2 pl-3"><span className="min-w-0 flex-1"><b className="block truncate font-semibold">{r.name}</b><span className="num text-sm">{r.code}, {r.class}</span></span><Button small look="plain" onClick={() => void decide(r.id, false)} aria-label={`Bỏ qua ${r.name}`}><X size={18} aria-hidden /></Button><Button small icon={Check} onClick={() => void decide(r.id, true)}>Đã bán</Button></li>)}</ul>
       {done.length > 0 && <details><summary className="min-h-11 py-2 text-sm font-semibold">Phiếu đã xử lý ({done.length})</summary><ul className="divide-y divide-line text-sm">{done.slice(0, 50).map((r) => <li key={r.id} className="flex justify-between gap-2 py-1.5"><span className={r.status === 'confirmed' ? '' : 'text-ink-2 line-through'}>{r.name}, <span className="num">{r.code}</span></span><span className="text-ink-2">{r.status === 'confirmed' ? hm(r.at) : r.status === 'void' ? 'không tính' : 'bỏ qua'}{r.source === 'manual' && ', gõ tay'}</span></li>)}</ul></details>}
