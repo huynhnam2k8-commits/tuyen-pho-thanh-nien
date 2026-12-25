@@ -9,7 +9,7 @@ export function PrintPage({ label, page, tools, ready = true, onClose, children 
   useModal(ref);
   useEffect(() => { document.body.classList.add('printing'); return () => document.body.classList.remove('printing'); }, []);
   return createPortal(
-    <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }} className="print-page">
+    <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }} className="print-page">
       <style>{`@page { ${page} }`}</style>
       <div className="sticky top-0 z-10 mb-3 flex flex-wrap justify-end gap-2 print:hidden">{tools}<Button small icon={Printer} disabled={!ready} onClick={() => print()}>In, lưu PDF</Button><Button small look="plain" icon={X} onClick={onClose}>Đóng</Button></div>
       {children}

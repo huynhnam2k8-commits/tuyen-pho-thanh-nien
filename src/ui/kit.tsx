@@ -116,7 +116,8 @@ function useFoot(on: boolean) {
   return ref;
 }
 
-/* ---------- Tấm kéo lên. <dialog> tự giữ focus, đóng bằng Esc và nút Quay lại của Android ---------- */
+/* ---------- Tấm kéo lên. <dialog> tự giữ focus, đóng bằng Esc và nút Quay lại của Android.
+   React cho sự kiện cancel nổi lên cả tấm mẹ, phải chặn để Esc chỉ đóng tấm trên cùng ---------- */
 const modals: HTMLElement[] = [];
 /** Mở <dialog> khi hiện ra, đóng khi gỡ. Hộp thoại khóa mọi thứ bên ngoài nên thông báo nhỏ phải dời vào trong hộp thoại trên cùng. */
 export function useModal(ref: RefObject<HTMLDialogElement | null>) {
@@ -128,7 +129,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
   useModal(ref);
   const pull = (y: number) => { if (ref.current) ref.current.style.transform = y > 0 ? `translateY(${y}px)` : ''; };
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="flex shrink-0 touch-none items-center gap-2 px-4 pt-2 pb-1"
         onPointerDown={(e) => { if ((e.target as Element).closest('button')) return; drag.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => drag.current && pull(e.clientY - drag.current)}

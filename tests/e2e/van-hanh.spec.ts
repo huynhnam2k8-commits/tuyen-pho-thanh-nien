@@ -206,6 +206,17 @@ test('Trưởng BQL kết luận vi phạm, cấm hai đợt, gỡ cấm', async
   await expect(head.getByText('Nhắc lần hai, cấm hai đợt').first()).toBeVisible();
   await head.locator('div').filter({ hasText: /^Đội Bếp Lá Dừa/ }).getByRole('button', { name: 'Gỡ cấm' }).click().catch(() => head.getByRole('button', { name: 'Gỡ cấm' }).last().click());
   await expect(head.getByText('Đã gỡ cấm')).toBeVisible();
+  // Esc ở trang in biên bản chỉ đóng trang in, tấm đang ghi lỗi còn nguyên
+  await head.goto('bql/truc');
+  await head.getByRole('button', { name: 'Bán không đăng ký' }).click();
+  await dialog(head).getByRole('radio', { name: 'Nghiêm trọng' }).click();
+  await head.getByRole('button', { name: 'Biên bản A4 điền sẵn' }).click();
+  await expect(head.getByRole('dialog')).toHaveCount(2);
+  await head.keyboard.press('Escape');
+  await expect(head.getByRole('dialog')).toHaveCount(1);
+  await expect(dialog(head).getByRole('radio', { name: 'Nghiêm trọng' })).toBeChecked();
+  await head.keyboard.press('Escape');
+  await expect(head.getByRole('dialog')).toHaveCount(0);
   // Người chỉ giữ sơ đồ không có nút cấm
   await map.goto('bql/truc?tab=vi-pham');
   await map.getByRole('button', { name: /Đội Bếp Lá Dừa/ }).first().click();
