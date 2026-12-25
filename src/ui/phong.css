@@ -1,0 +1,19 @@
+/* Phông nền theo mùa và ngày lễ. Ngày nào phông nào nằm ở src/domain/season.ts; tranh vẽ riêng cho web, nằm trong thư mục phong.
+   Mỗi phông chỉ đổi đầu trang, dải tranh và nền trang. Màu xe, nút và nhãn trạng thái luôn giữ nguyên. */
+:root[data-phong="xuan"] { --sky: #FFFBEA; --scene: url("./phong/xuan.svg"); --van: url("./phong/van-xuan.svg"); }
+:root[data-phong="ha"] { --scene: url("./phong/ha.svg"); --van: url("./phong/van-ha.svg"); }
+:root[data-phong="thu"] { --sky: #FFF7EA; --head: #F9A63A; --scene: url("./phong/thu.svg"); --van: url("./phong/van-thu.svg"); }
+:root[data-phong="dong"] { --sky: #F1F7FD; --head: #A9D2F2; --scene: url("./phong/dong.svg"); --van: url("./phong/van-dong.svg"); }
+:root[data-phong="noel"] { --sky: #FFF8F0; --head: #B3202C; --head-ink: #FFFFFF; --scene: url("./phong/noel.svg"); --scene-ink: #A5121F; --van: url("./phong/van-noel.svg"); }
+:root[data-phong="nam-moi"] { --sky: #F3F5FD; --head: #2F3F92; --head-ink: #FFFFFF; --scene: url("./phong/nam-moi.svg"); --scene-ink: #FFF1B8; --van: url("./phong/van-nam-moi.svg"); }
+:root[data-phong="tet"] { --sky: #FFF7EE; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/tet.svg"); --scene-ink: #FFE08A; --van: url("./phong/van-tet.svg"); }
+:root[data-phong="trung-thu"] { --sky: #F7F5FD; --head: #4F44A6; --head-ink: #FFFFFF; --scene: url("./phong/trung-thu.svg"); --scene-ink: #FFE9A6; --van: url("./phong/van-trung-thu.svg"); }
+:root[data-phong="hoa"] { --sky: #FFF6F8; --head: #F9A8BF; --scene: url("./phong/hoa.svg"); --scene-ink: #A3154A; --van: url("./phong/van-hoa.svg"); }
+:root[data-phong="doan"] { --head: #0B62F0; --head-ink: #FFFFFF; --scene: url("./phong/doan.svg"); --scene-ink: #0A4FC4; --van: url("./phong/van-doan.svg"); }
+:root[data-phong="le"] { --sky: #FFF9EC; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/le.svg"); --scene-ink: #B5121B; --van: url("./phong/van-le.svg"); }
+
+/* Tranh nối liền hai mép nên màn rộng cỡ nào cũng kín, điện thoại thấy phần giữa */
+.scene { min-height: clamp(140px, 17vw, 230px); padding: 26px 16px 8px; background: var(--scene) 50% 100% / auto 100% repeat-x; }
+.scene p { max-width: 9.5rem; margin: 0 auto; color: var(--scene-ink); font-size: 1.25rem; line-height: 1.25; font-weight: 800; text-align: center; text-wrap: balance; }
+@media (min-width: 64rem) { .scene { padding-top: 40px; } .scene p { max-width: 16rem; font-size: 1.875rem; } }
+main:has(> .scene) { background: var(--van); }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwind from '@tailwindcss/vite';
@@ -5,6 +6,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import site from './site.json' with { type: 'json' };
+import { LUNAR } from './src/domain/holiday.ts';
+import { seasonOf } from './src/domain/season.ts';
+
+/** Chọn phông trước khi trang hiện, để đầu trang không chớp từ vàng sang màu ngày lễ. Giờ Việt Nam là UTC+7. */
+const early = `document.documentElement.dataset.phong=(${seasonOf})(new Date(Date.now()+252e5).toISOString().slice(0,10),${JSON.stringify(LUNAR)})[0]`;
+const phong: Plugin = { name: 'tptn-phong', transformIndexHtml: { order: 'post', handler: (_, { path }) => (path === '/index.html' ? [{ tag: 'script', children: early, injectTo: 'head' }] : []) } };
 
 /** GitHub Pages không đặt được tiêu đề HTTP nên chính sách nội dung nằm trong trang, chỉ ở bản phát hành. */
 const csp = (supabase: string, key: string, demo: boolean): Plugin => ({
@@ -15,13 +22,13 @@ const csp = (supabase: string, key: string, demo: boolean): Plugin => ({
     handler: (html, { path }) => {
       const ws = supabase.replace(/^http/, 'ws');
       const rule = [
-        "default-src 'self'", `script-src 'self'${demo ? " 'wasm-unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
+        "default-src 'self'", `script-src 'self' 'sha256-${createHash('sha256').update(early).digest('base64')}'${demo ? " 'wasm-unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
         `img-src 'self' blob: data: ${supabase}`, `connect-src 'self' ${supabase} ${ws}`, "worker-src 'self' blob:",
         "object-src 'none'", "base-uri 'self'", "form-action 'self'",
       ].join('; ').replace(/ +/g, ' ');
       // Nối sẵn tới máy chủ dữ liệu; som.js hỏi lịch bán cho khách trong lúc ứng dụng còn đang tải
-      const early = supabase && !demo ? `\n    <link rel="preconnect" href="${supabase}" crossorigin>${path === '/index.html' ? `\n    <script async fetchpriority="high" src="${site.base}som.js" data-url="${supabase}" data-key="${key}" data-base="${site.base}"></script>` : ''}` : '';
-      return html.replace(/<meta charset="utf-8"\s*\/?>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${rule}">${early}`);
+      const links = supabase && !demo ? `\n    <link rel="preconnect" href="${supabase}" crossorigin>${path === '/index.html' ? `\n    <script async fetchpriority="high" src="${site.base}som.js" data-url="${supabase}" data-key="${key}" data-base="${site.base}"></script>` : ''}` : '';
+      return html.replace(/<meta charset="utf-8"\s*\/?>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${rule}">${links}`);
     },
   },
 });
@@ -53,7 +60,7 @@ export default defineConfig(({ mode, command }) => {
   return {
     base,
     plugins: [
-      react(), tailwind(), csp(env.VITE_SUPABASE_URL ?? '', env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '', demo), realPages(),
+      react(), tailwind(), phong, csp(env.VITE_SUPABASE_URL ?? '', env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '', demo), realPages(),
       VitePWA({
         disable: demo,
         registerType: 'prompt',

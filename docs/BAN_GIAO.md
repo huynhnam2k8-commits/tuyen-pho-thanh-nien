@@ -84,6 +84,25 @@ Logo và bốn biểu tượng nằm trong `public/`: `logo-ctump.png`, `icon-19
 
 Phông Be Vietnam Pro, giấy phép OFL, nằm trong `src/ui/fonts`. Đã bỏ phần hinting và ký tự nước ngoài cho nhẹ, thêm bộ số đều bề ngang.
 
+## Phông nền theo mùa và ngày lễ
+
+Web tự đổi màu đầu trang, tranh dưới mái hiên và hoa văn nền theo ngày ở Việt Nam. Không ai phải bấm gì.
+
+| Phông | Từ ngày tới ngày |
+|---|---|
+| Giáng sinh | 10/12 tới 26/12 |
+| Năm mới | 27/12 tới 03/01 |
+| Tết Nguyên đán | 14 ngày trước tới 9 ngày sau mùng 1. Năm 2027 là 23/01 tới 15/02 |
+| Hoa | 25 tới 27/02, 06 tới 08/03, 18 tới 20/10, 17 tới 20/11 |
+| Thành lập Đoàn | 20/03 tới 26/03 |
+| Quốc lễ | Giỗ Tổ và ngày trước đó, 28/04 tới 01/05, 30/08 tới 02/09 |
+| Trung thu | 7 ngày trước tới 1 ngày sau rằm tháng 8 âm lịch |
+| Ngày thường | Xuân từ tháng 2, hạ từ tháng 5, thu từ tháng 8, đông từ tháng 11 |
+
+Đổi ngày hay lời chúc ở `src/domain/season.ts`, đổi màu ở `src/ui/phong.css`, đổi tranh trong `src/ui/phong`. Tranh vẽ riêng cho web này, khổ 1200x280, hai mép nối liền nhau. Ngày âm lịch tính sẵn tới năm 2036 trong `src/domain/holiday.ts`; sau năm đó phải thêm dòng mới, không thì Tết và Trung thu không có phông.
+
+Phông chỉ để trang trí, không khóa buổi và không dời giờ đăng ký. Bảng giá in, mã dán xe và trang phiếu người mua luôn giữ màu cũ.
+
 ## Dành cho người sửa mã
 
 `README.md` có các lệnh. Ba điều dễ quên:

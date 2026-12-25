@@ -39,6 +39,7 @@
   --bad-ink: #A80F22;  --bad: #FFE1E4;
   --mute-ink: #44506A; --mute: #E8EDF3;
   --qr: #000000;
+  --head: var(--sun); --head-ink: var(--ink);   /* đầu trang, đổi theo phông trong phong.css */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -96,8 +97,9 @@
   .num { font-variant-numeric: tabular-nums; }
 
   /* Mái hiên: mép dưới của đầu trang vàng */
-  .awning { position: relative; background: var(--sun); }
-  .awning::after { content: ""; position: absolute; inset: 100% 0 auto; height: 11px; background: radial-gradient(circle at 12px 0, var(--sun) 11px, transparent 11.5px) 0 0 / 24px 11px repeat-x; pointer-events: none; }
+  .awning { position: relative; background: var(--head); color: var(--head-ink); }
+  .awning :focus-visible { outline-color: currentColor; }
+  .awning::after { content: ""; position: absolute; inset: 100% 0 auto; height: 11px; background: radial-gradient(circle at 12px 0, var(--head) 11px, transparent 11.5px) 0 0 / 24px 11px repeat-x; pointer-events: none; }
 
   /* Chiếc xe: màu là trạng thái */
   .cart { --body: var(--cart-off); --roof: var(--cart-off-soft); --deep: var(--cart-off-line); --edge: var(--cart-off-line); --goods: transparent; --num: var(--ink); }
@@ -156,6 +158,7 @@
 
 /* Trang in: bảng giá A4, mã QR dán xe A6, biên bản */
 /* Chrome in nền gradient lặp ra giấy bị sai hình, nên trang in cắt diềm mái che bằng mặt nạ SVG */
+.print-page { --head: var(--sun); --head-ink: var(--ink); }   /* bảng giá và mã dán xe in ra luôn một màu */
 .print-page .awning::after { background: var(--sun); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='11'%3E%3Ccircle cx='12' r='11.2'/%3E%3C/svg%3E") 0 0 / 24px 11px repeat-x; }
 dialog.print-page { margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; padding: 12px; border: 0; overflow: auto; background: var(--mute); color: var(--ink); }
 @media print {

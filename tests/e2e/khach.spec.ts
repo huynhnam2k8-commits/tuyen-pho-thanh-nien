@@ -116,3 +116,22 @@ test('Quá tải thì tự thử lại, nhúng trong khung web khác thì không
   await expect(page.frameLocator('iframe').getByText('Đăng nhập')).toHaveCount(0);
   other.close();
 });
+
+test('Phông nền có ngay từ khung hình đầu và tự đổi khi qua nửa đêm', async ({ page }) => {
+  watch(page);
+  await clock('2027-02-15T23:58');
+  await page.clock.install({ time: '2027-02-15T23:58:00+07:00' });
+  const root = page.locator('html');
+  await page.route('**/*.js', (r) => r.abort());
+  await page.goto('');
+  await expect(root).toHaveAttribute('data-phong', 'tet');   // chưa tải mã nào mà đã đúng phông
+  await page.unroute('**/*.js');
+  await page.goto('');
+  await expect(page.getByText('Chúc mừng năm mới Đinh Mùi')).toBeVisible();
+  expect(await axe(page, 'phông Tết')).toEqual([]);
+  await clock('2027-02-16T00:01');
+  await page.clock.fastForward('03:00');
+  await expect(root).toHaveAttribute('data-phong', 'xuan');
+  await expect(page.getByText('Chúc mừng năm mới')).toHaveCount(0);
+  await reset(); await clock('2026-12-25T13:20');
+});

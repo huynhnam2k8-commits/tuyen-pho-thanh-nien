@@ -5,6 +5,7 @@ import type { Home, MyBooking, Order, Week } from '../../src/data/types';
 import { proposeAssignment, type Wish } from '../../src/domain/arrange';
 import { parseCsv, parseUnits } from '../../src/domain/csv';
 import { holidayOf } from '../../src/domain/holiday';
+import { seasonOf } from '../../src/domain/season';
 import { parsePrice, vnd } from '../../src/domain/money';
 import { nextTasks } from '../../src/domain/next-task';
 import { matchStatement, parseStatement } from '../../src/domain/statement';
@@ -145,6 +146,30 @@ describe('Sao kê và tệp', () => {
 test('Ngày lễ để nhắc BQL: khớp lịch nghỉ 2027, ngày thường thì không', () => {
   expect(['2027-01-01', '2027-02-03', '2027-02-04', '2027-02-10', '2027-02-11', '2027-04-16', '2027-07-27', '2027-11-24', '2030-02-02', '2026-12-28', '2050-02-01'].map(holidayOf))
     .toEqual(['Tết Dương lịch', null, 'Tết Nguyên đán', 'Tết Nguyên đán', null, 'Giỗ Tổ Hùng Vương', 'Ngày Thương binh, Liệt sĩ', 'Ngày Văn hóa Việt Nam', 'Tết Nguyên đán', null, null]);
+});
+
+test('Phông nền: đúng ngày đầu và ngày cuối của từng lễ, ngày thường theo mùa', () => {
+  const at = (...days: string[]) => days.map((d) => seasonOf(d)[0]);
+  expect(at('2026-12-09', '2026-12-10', '2026-12-26', '2026-12-27', '2027-01-03', '2027-01-04')).toEqual(['dong', 'noel', 'noel', 'nam-moi', 'nam-moi', 'dong']);
+  expect(at('2027-01-22', '2027-01-23', '2027-02-06', '2027-02-15', '2027-02-16')).toEqual(['dong', 'tet', 'tet', 'tet', 'xuan']);
+  expect(at('2027-02-27', '2027-03-08', '2027-03-26', '2027-03-27', '2027-04-16', '2027-04-27', '2027-04-30', '2027-05-01', '2027-05-02')).toEqual(['hoa', 'hoa', 'doan', 'xuan', 'le', 'xuan', 'le', 'le', 'ha']);
+  expect(at('2027-07-27', '2027-08-01', '2027-09-02', '2027-09-15', '2027-09-17', '2027-10-20', '2027-11-20', '2027-11-21')).toEqual(['ha', 'thu', 'le', 'trung-thu', 'thu', 'hoa', 'hoa', 'dong']);
+  expect(['2026-12-31', '2027-01-01', '2027-02-01', '2028-01-26'].map((d) => seasonOf(d)[1])).toEqual(['Chào năm mới 2027', 'Chào năm mới 2027', 'Chúc mừng năm mới Đinh Mùi', 'Chúc mừng năm mới Mậu Thân']);
+});
+
+test('Mỗi phông có đủ tranh, hoa văn, và chữ đầu trang đọc được', () => {
+  const css = readFileSync('src/ui/phong.css', 'utf8'), base = readFileSync('src/ui/theme.css', 'utf8');
+  const names = new Set(Array.from({ length: 730 }, (_, i) => seasonOf(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10))[0]));
+  expect(names.size).toBe(11);
+  const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const n of names) {
+    const rule = css.match(new RegExp(`data-phong="${n}"\\] \\{(.*)\\}`))![1], color = (v: string, other: string) => rule.match(new RegExp(`${v}: (#\\w{6})`))?.[1] ?? base.match(new RegExp(`${other}: (#\\w{6})`))![1];
+    expect(rule).toContain(`phong/${n}.svg`); expect(rule).toContain(`phong/van-${n}.svg`);
+    const pattern = readFileSync(`src/ui/phong/van-${n}.svg`, 'utf8').match(/#\w{6}/)![0];
+    expect(ratio(color('--head', '--sun'), color('--head-ink', '--ink')), `đầu trang ${n}`).toBeGreaterThan(4.5);
+    expect(ratio(pattern, color('--none', '--blue-deep')), `hoa văn ${n}`).toBeGreaterThan(4.5);
+  }
 });
 
 test('Trang người mua dùng đúng bảng màu chung', () => {

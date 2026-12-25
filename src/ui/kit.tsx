@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { now } from '../data/clock';
 import { left } from '../domain/time';
 import { Cart } from './Cart';
+import { Scene } from './Scene';
 
 /* ---------- Nút ---------- */
 type Look = 'main' | 'plain' | 'danger' | 'text' | 'sun';
@@ -205,7 +206,7 @@ export function Screen({ title, sub, back, right, footer, head, children, wide }
           </div>
         </header>
       )}
-      <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain big:overflow-visible"><div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
+      <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain big:overflow-visible">{head && <Scene />}<div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
       {footer && <div ref={foot} className="shrink-0 border-t border-line bg-card"><div className={`mx-auto px-4 py-2.5 ${width}`}>{footer}</div></div>}
     </div>
   );

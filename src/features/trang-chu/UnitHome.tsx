@@ -28,7 +28,7 @@ export function HomeHead({ me }: { me: Me }) {
     </header>
   );
 }
-export const Bells = ({ n, to }: { n: number; to: string }) => <Link to={to} aria-label={n ? `Thông báo, ${n} chưa đọc` : 'Thông báo'} className="relative grid size-11 place-items-center rounded-full"><Bell size={24} aria-hidden />{n > 0 && <span className="num absolute top-0.5 right-0 min-w-5 rounded-full bg-red px-1 text-center text-note leading-5 font-extrabold text-white">{n > 99 ? '99+' : n}</span>}</Link>;
+export const Bells = ({ n, to }: { n: number; to: string }) => <Link to={to} aria-label={n ? `Thông báo, ${n} chưa đọc` : 'Thông báo'} className="relative grid size-11 place-items-center rounded-full"><Bell size={24} aria-hidden />{n > 0 && <span className="num absolute top-0.5 right-0 min-w-5 rounded-full bg-red px-1 text-center text-note leading-5 font-extrabold text-white ring-2 ring-white">{n > 99 ? '99+' : n}</span>}</Link>;
 
 function Body({ h }: { h: Home }) {
   useTick(20_000);
