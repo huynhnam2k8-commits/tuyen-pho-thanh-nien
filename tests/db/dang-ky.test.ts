@@ -260,3 +260,24 @@ describe('phản ánh, hủy, khóa buổi, xe hỏng', () => {
     expect((await h(2, 'C')).failed).toEqual([]);
   });
 });
+
+describe('lịch riêng một tuần và giờ bán', () => {
+  const hours = async (id: string) => (await db.sql(`select to_char(min(starts_at) at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI') as mo, to_char(max(ends_at) at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI') as dong, count(*)::int as buoi from public.sessions where week_id = $1`, [id]))[0];
+  test('bật thứ Bảy cho một tuần: tuần đó 12 buổi, tuần khác vẫn 10; tắt lại thì về 10', async () => {
+    const [x, y] = [await db.week('2027-02-01'), await db.week('2027-02-08')];
+    await db.rpc(admin, 'update_week', { p_week: x.id, p: { saturday: true } });
+    expect([(await hours(x.id)).buoi, (await hours(y.id)).buoi]).toEqual([12, 10]);
+    await db.rpc(admin, 'update_week', { p_week: x.id, p: { saturday: false } });
+    expect((await hours(x.id)).buoi).toBe(10);
+  });
+  test('đổi giờ bán trong Thiết lập: tuần chưa mở đổi theo, tuần đang chạy giữ nguyên kể cả khi sửa riêng tuần đó', async () => {
+    const next = await db.week('2027-02-08');
+    await db.rpc(admin, 'update_settings', { p: { afternoon_end: '16:30' } });
+    expect(await hours(next.id)).toMatchObject({ mo: '07:00', dong: '16:30' });
+    expect(await hours(w.id)).toMatchObject({ mo: '07:00', dong: '17:00' });
+    const [{ complaint_until }] = await db.sql(`select complaint_until + interval '1 hour' as complaint_until from public.weeks where id = $1`, [w.id]);
+    await db.rpc(admin, 'update_week', { p_week: w.id, p: { complaint_until } });
+    expect(await hours(w.id)).toMatchObject({ mo: '07:00', dong: '17:00' });
+    await db.rpc(admin, 'update_settings', { p: { afternoon_end: '17:00' } });
+  });
+});

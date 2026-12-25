@@ -390,7 +390,7 @@ begin
   if a.saturday and not b.saturday and exists (select 1 from public.sessions s join public.bookings x on x.session_id = s.id and x.active where s.week_id = p_week and s.date = a.starts_on + 5) then raise exception 'WEEK_HAS_ORDERS'; end if;
   update public.weeks set open_at = b.open_at, close_at = b.close_at, review_by = b.review_by, publish_at = b.publish_at, complaint_until = b.complaint_until, extra_open_at = b.extra_open_at,
     saturday = b.saturday, skipped = b.skipped, extra_lead_hours = b.extra_lead_hours, waitlist_pay_hours = b.waitlist_pay_hours, customized = true where id = p_week;
-  perform private.fill_sessions(p_week);
+  perform private.fill_sessions(p_week, false);
   update public.orders o set hold_expires_at = b.close_at where o.week_id = p_week and o.status = 'draft' and private.now() < b.close_at and private.now() < coalesce(a.published_at, a.publish_at)
     and exists (select 1 from public.payment_proofs p2 where p2.order_id = o.id);
   -- Tuần bỏ qua không tính là một đợt cấm

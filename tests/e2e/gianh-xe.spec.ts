@@ -9,6 +9,7 @@ test('Hai máy bấm cùng một xe cùng lúc: đúng một bên được, bên
     await p.goto('dang-ky/'); await p.getByRole('button', { name: /T6 01\/01/ }).click(); await p.getByRole('button', { name: /Buổi sáng/ }).click();
     await stall(p, 3).click();
   }
+  for (let n = 1; n <= 6; n++) await expect(stall(a, n)).toBeInViewport({ ratio: 1 });   // cả 6 xe thấy trọn, không phải cuộn
   const t = Date.now();
   await Promise.all([a, b].map((p) => p.getByRole('button', { name: 'Giữ xe', exact: true }).click()));
   const [won, lost] = await Promise.race([a.waitForURL(/mat-hang/).then(() => [a, b]), b.waitForURL(/mat-hang/).then(() => [b, a])]);

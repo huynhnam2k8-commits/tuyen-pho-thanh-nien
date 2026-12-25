@@ -115,9 +115,10 @@ begin
     max_slots_per_order = s.max_slots_per_order, waitlist = s.waitlist, transfer_prefix = s.transfer_prefix, transfer_sep = s.transfer_sep,
     cancel_hours = s.cancel_hours, handover_minutes = s.handover_minutes, report_minutes = s.report_minutes
   where id = p_week;
-  perform private.fill_sessions(p_week);
+  perform private.fill_sessions(p_week, true);
 end $$;
-create function private.fill_sessions(p_week uuid) returns void language plpgsql security definer set search_path = '' as $$
+-- p_hours: chép cả giờ bán hiện hành vào buổi đã có. Sửa riêng một tuần thì không, để tuần đang bán không đổi giờ giữa chừng.
+create function private.fill_sessions(p_week uuid, p_hours boolean) returns void language plpgsql security definer set search_path = '' as $$
 declare s public.settings; w public.weeks; d date;
 begin
   select * into s from public.settings; select * into w from public.weeks where id = p_week;
@@ -125,7 +126,7 @@ begin
     insert into public.sessions (week_id, date, part, starts_at, ends_at) values
       (p_week, d, 'S', private.at_vn(d, s.morning_start), private.at_vn(d, s.morning_end)),
       (p_week, d, 'C', private.at_vn(d, s.afternoon_start), private.at_vn(d, s.afternoon_end))
-    on conflict (date, part) do update set starts_at = excluded.starts_at, ends_at = excluded.ends_at;
+    on conflict (date, part) do update set starts_at = excluded.starts_at, ends_at = excluded.ends_at where p_hours;
   end loop;
   if not w.saturday then
     delete from public.sessions x where x.week_id = p_week and x.date = w.starts_on + 5
