@@ -95,6 +95,7 @@ create table public.settings (
   transfer_sep text not null default '_' check (transfer_sep in ('_', ' ', '-')),
   require_item_photo boolean not null default false,
   require_food_doc boolean not null default false,
+  equipment text[] not null default array['Bếp gas mini', 'Bếp từ', 'Ấm siêu tốc', 'Lò nướng', 'Máy xay'] check (cardinality(equipment) between 1 and 20),
   handover_minutes int not null default 30 check (handover_minutes between 0 and 180),
   report_minutes int not null default 30 check (report_minutes between 0 and 240),
   remind_minutes int not null default 30 check (remind_minutes between 5 and 240),
@@ -280,8 +281,8 @@ select w, private.plain(w), n from (values
 create table public.order_equipment (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders (id) on delete cascade,
-  kind text not null check (kind in ('gas', 'induction', 'kettle', 'oven', 'blender', 'speaker', 'other')),
-  label text check (length(label) <= 60),
+  kind text not null check (kind in ('device', 'speaker')),
+  label text not null check (length(btrim(label)) between 1 and 60),
   quantity smallint not null default 1 check (quantity between 1 and 10),
   watts int check (watts between 1 and 20000),
   fire_plan text check (fire_plan in ('extinguisher', 'near_point')),

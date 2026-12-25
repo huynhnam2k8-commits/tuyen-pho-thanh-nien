@@ -1,0 +1,24 @@
+/* Trang người mua: không dùng React, không tải phông, cả trang dưới 40KB */
+:root { color-scheme: light; --blue: #0B62F0; --blue-deep: #0A4FC4; --sun: #FFD02E; --red: #A80F22; --bad: #FFE1E4; --ok: #D6F5E1; --ok-ink: #0B6330; --sky: #F1F8FF; --card: #FFFFFF; --line: #C9DDF3; --ink: #14213A; --ink-2: #465268; }
+.phieu, .phieu * { box-sizing: border-box; }
+.phieu { min-height: 100%; max-width: 480px; margin: 0 auto; background: var(--sky); color: var(--ink); font: 400 16px/1.5 "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.phieu header { background: var(--sun); padding: calc(12px + env(safe-area-inset-top)) 16px 14px; display: flex; gap: 12px; align-items: center; }
+.phieu header img { width: 44px; height: 44px; border-radius: 50%; background: var(--card); padding: 2px; object-fit: contain; }
+.phieu h1 { font-size: 20px; line-height: 1.25; margin: 0; font-weight: 800; }
+.phieu header p { margin: 0; font-size: 14px; }
+.phieu form, .phieu .khung { padding: 16px; display: grid; gap: 14px; }
+.phieu label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.phieu input[type="text"] { font: inherit; font-size: 17px; font-weight: 400; width: 100%; min-height: 50px; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--card); color: var(--ink); }
+.phieu input:focus-visible, .phieu button:focus-visible, .phieu a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.phieu .nho { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: 16px; }
+.phieu .nho input { width: 22px; height: 22px; accent-color: var(--blue); }
+.phieu button { font: inherit; font-weight: 600; font-size: 17px; min-height: 54px; border: 0; border-radius: 14px; background: var(--blue); color: var(--card); cursor: pointer; }
+.phieu button:disabled { opacity: 0.55; }
+.phieu .loi { background: var(--bad); color: var(--red); border-radius: 14px; padding: 10px 14px; font-weight: 600; margin: 0; }
+.phieu .xong { text-align: center; padding: 40px 16px 20px; }
+.phieu .xong b { display: block; font-size: 24px; line-height: 1.25; font-weight: 800; }
+.phieu .dau { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 3px solid var(--line); }
+.phieu .dau.ok { background: var(--ok); border-color: var(--ok-ink); color: var(--ok-ink); }
+.phieu small { font-size: 13px; color: var(--ink-2); display: block; }
+.phieu small a { color: var(--blue-deep); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .phieu .cho { animation: phieu-tho 1.1s ease-in-out infinite alternate; } @keyframes phieu-tho { to { opacity: 0.45; } } }

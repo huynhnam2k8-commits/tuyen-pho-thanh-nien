@@ -106,7 +106,7 @@ begin
     'bookings', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'session_id', b.session_id, 'date', s.date, 'part', s.part, 'starts_at', s.starts_at, 'ends_at', s.ends_at, 'cart', b.cart_id, 'pos', c.position, 'active', b.active, 'released', b.released_reason,
         'locked', s.locked_reason, 'items', private.items_json(b.id, true), 'refund_offer', private.refund_offer(b.id)) order by s.starts_at)
       from public.bookings b join public.sessions s on s.id = b.session_id join public.carts c on c.id = b.cart_id where b.order_id = o.id and coalesce(b.released_reason, '') <> 'switched'), '[]'),
-    'equipment', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'kind', e.kind, 'label', e.label, 'quantity', e.quantity, 'watts', e.watts, 'fire_plan', e.fire_plan, 'decision', e.decision, 'power_point', e.power_point) order by e.kind) from public.order_equipment e where e.order_id = o.id), '[]'),
+    'equipment', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'kind', e.kind, 'label', e.label, 'quantity', e.quantity, 'watts', e.watts, 'fire_plan', e.fire_plan, 'decision', e.decision, 'power_point', e.power_point) order by e.kind, e.label) from public.order_equipment e where e.order_id = o.id), '[]'),
     'refunds', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'amount', r.amount, 'reason', r.reason, 'status', r.status, 'note', r.note, 'done_at', r.done_at) order by r.created_at) from public.refunds r where r.order_id = o.id), '[]'),
     'proof_count', (select count(*) from public.payment_proofs p where p.order_id = o.id));
   if p_view in ('unit', 'fee') then
@@ -147,7 +147,7 @@ begin
     'categories', (select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'is_food', is_food, 'needs_review', needs_review) order by sort) from public.item_categories where active),
     'past_items', coalesce((select jsonb_agg(jsonb_build_object('name', x.name, 'price', x.price, 'unit_label', x.unit_label, 'category_id', x.category_id) order by x.at desc) from (select distinct on (private.vlower(i.name)) i.name, i.price, i.unit_label, i.category_id, b.created_at as at
         from public.booking_items i join public.bookings b on b.id = i.booking_id where b.unit_id = v_unit order by private.vlower(i.name), b.created_at desc limit 40) x), '[]'),
-    'require_item_photo', (select require_item_photo from public.settings), 'require_food_doc', (select require_food_doc from public.settings),
+    'require_item_photo', (select require_item_photo from public.settings), 'require_food_doc', (select require_food_doc from public.settings), 'equipment', (select to_jsonb(equipment) from public.settings),
     'rules', case when d.id is not null then jsonb_build_object('id', d.id, 'version', d.version, 'status', d.status, 'doc_no', d.doc_no, 'signed_on', d.signed_on, 'requires_accept', d.requires_accept,
       'accepted', exists (select 1 from public.rule_acceptances a where a.document_id = d.id and a.unit_id = v_unit)) end);
 end $$;
@@ -376,7 +376,7 @@ begin
       'by_week', coalesce((select jsonb_agg(x order by x ->> 'week_no') from (select jsonb_build_object('week_no', w.week_no, 'slots', count(b.id), 'capacity', (select count(*) * 6 from s where s.week_id = w.id)) as x from public.weeks w left join b on b.week_id = w.id where exists (select 1 from s where s.week_id = w.id) group by w.id) q), '[]'),
       'by_unit', coalesce((select jsonb_agg(x order by (x ->> 'slots')::int desc, x ->> 'unit') from (select jsonb_build_object('unit', u.name, 'slots', count(*), 'buyers', sum(private.buyer_count(b.id))) as x from b join public.units u on u.id = b.unit_id group by u.id) q), '[]'),
       'by_cart', (select jsonb_agg(jsonb_build_object('cart', c.id, 'slots', (select count(*) from b where b.cart_id = c.id), 'damages', (select count(*) from public.cart_damages d where d.cart_id = c.id and private.vn_date(d.created_at) between p_from and p_to)) order by c.id) from public.carts c),
-      'photo_bytes', private.photo_bytes()));
+      'photo_bytes', private.photo_bytes(), 'terms', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'starts_on', t.starts_on, 'ends_on', t.ends_on) order by t.starts_on desc) from public.terms t), '[]')));
 end $$;
 create function public.get_audit(p_before bigint default null, p_find text default null, p_unit uuid default null) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -394,6 +394,8 @@ begin
     'categories', (select jsonb_agg(jsonb_build_object('name', name, 'is_food', is_food, 'needs_review', needs_review, 'sort', sort) order by sort) from public.item_categories where active),
     'words', (select jsonb_agg(jsonb_build_object('word', word, 'rule_line', rule_line) order by rule_line, word) from public.banned_words), 'templates', (select jsonb_agg(jsonb_build_object('key', key, 'title', title, 'body', body) order by sort) from public.message_templates),
     'account', case when v_admin or private.has_role('fee') then (select jsonb_build_object('bin', bank_bin, 'no', account_no, 'name', account_name, 'at', created_at) from public.payment_accounts where is_current) end,
+    -- Đơn đang chờ chuyển khoản: sẽ phải lấy lại mã QR nếu đổi tài khoản nhận phí
+    'paying', case when v_admin then (select coalesce(jsonb_agg(jsonb_build_object('code', o.code, 'unit', u.name) order by o.created_at), '[]') from public.orders o join public.units u on u.id = o.unit_id where o.status in ('draft', 'awaiting_payment') and not exists (select 1 from public.payment_proofs p where p.order_id = o.id)) end,
     'documents', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'kind', d.kind, 'version', d.version, 'status', d.status, 'doc_no', d.doc_no, 'signed_on', d.signed_on, 'requires_accept', d.requires_accept, 'accepted', (select count(*) from public.rule_acceptances a where a.document_id = d.id)) order by d.kind, d.version desc), '[]') from public.rule_documents d));
 end $$;
 create function private.setting_defaults() returns jsonb language plpgsql stable security definer set search_path = '' as $$

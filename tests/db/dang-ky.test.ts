@@ -56,9 +56,9 @@ describe('khai hàng, nộp ảnh, gửi', () => {
     expect(await fails(db.rpc(A, 'save_items', { p_order: id, p_items: [{ ...db.item, price: 500 }], p_uses_equipment: false, p_equipment: [] }))).toBe('BAD_ITEM');
     await db.rpc(A, 'save_items', { p_order: id, p_items: [{ ...db.item, name: 'Bia tươi' }], p_uses_equipment: null, p_equipment: null });
     expect(await fails(db.rpc(A, 'submit_order', { p_order: id }))).toBe('EQUIPMENT_REQUIRED');
-    await db.rpc(A, 'save_items', { p_order: id, p_items: [{ ...db.item, name: 'Bia tươi' }], p_uses_equipment: true, p_equipment: [{ kind: 'induction', quantity: 1, watts: 2000, fire_plan: 'extinguisher' }] });
+    await db.rpc(A, 'save_items', { p_order: id, p_items: [{ ...db.item, name: 'Bia tươi' }], p_uses_equipment: true, p_equipment: [{ kind: 'device', label: 'Bếp từ', quantity: 1, watts: 2000, fire_plan: 'extinguisher' }] });
     expect(await fails(db.rpc(A, 'submit_order', { p_order: id }))).toBe('EXPLAIN_REQUIRED');
-    await db.rpc(A, 'save_items', { p_order: id, p_items: [db.item], p_uses_equipment: true, p_equipment: [{ kind: 'induction', quantity: 1, watts: 2000, fire_plan: 'extinguisher' }] });
+    await db.rpc(A, 'save_items', { p_order: id, p_items: [db.item], p_uses_equipment: true, p_equipment: [{ kind: 'device', label: 'Bếp từ', quantity: 1, watts: 2000, fire_plan: 'extinguisher' }] });
     expect(await fails(db.rpc(B, 'submit_order', { p_order: id }))).toBe('ORDER_NOT_FOUND');
   });
   test('có ảnh thì giữ tới 17h00; gửi hai lần vẫn một đơn; gửi rồi không sửa được', async () => {
@@ -137,7 +137,8 @@ describe('hàng chờ, duyệt, công bố', () => {
   });
   test('chuyển dư thì tự có khoản hoàn; hai người duyệt cùng đơn thì người sau bị báo', async () => {
     const [{ version }] = await db.sql('select version from public.orders where id = $1', [ids[0]]);
-    const both = await Promise.allSettled([0, 1].map(() => db.rpc(fee, 'review_order', { p_order: ids[0], p_decision: 'approve', p_version: version, p_received: 40000 })));
+    const fee2 = await db.staff('Thu phí 2', ['fee']);
+    const both = await Promise.allSettled([fee, fee2].map((x) => db.rpc(x, 'review_order', { p_order: ids[0], p_decision: 'approve', p_version: version, p_received: 40000 })));
     expect(both.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
     expect((both.find((x) => x.status === 'rejected') as PromiseRejectedResult).reason.code).toBe('VERSION_CONFLICT');
     expect((await db.sql('select amount, status from public.refunds where order_id = $1', [ids[0]]))[0]).toEqual({ amount: 15000, status: 'pending' });

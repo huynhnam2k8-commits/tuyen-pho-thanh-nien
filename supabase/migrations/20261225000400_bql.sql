@@ -8,6 +8,8 @@ declare v_me uuid := private.need('fee'); o public.orders; w public.weeks; v_now
 begin
   select * into o from public.orders where id = p_order for update;
   if not found then raise exception 'ORDER_NOT_FOUND'; end if;
+  -- rớt mạng rồi tự gửi lại: chính người này vừa xử lý xong thì trả kết quả cũ
+  if o.reviewed_by = v_me and o.reviewed_at > v_now - interval '1 minute' and o.version = p_version + 1 then return jsonb_build_object('status', o.status, 'version', o.version); end if;
   if o.version <> p_version or o.status <> 'submitted' then raise exception 'VERSION_CONFLICT'; end if;
   if p_received < 0 or p_received > 100000000 or p_refund < 0 or p_refund > 100000000 then raise exception 'BAD_AMOUNT'; end if;
   select * into w from public.weeks where id = o.week_id;
@@ -331,7 +333,7 @@ begin
   update public.order_equipment set decision = case when p_allowed then 'allowed' else 'denied' end, power_point = nullif(btrim(coalesce(p_power_point, '')), ''), decided_by = v_me where id = p_item returning * into e;
   if not found then raise exception 'WRONG_STATE'; end if;
   select * into o from public.orders where id = e.order_id;
-  perform private.log('equipment.' || e.decision, o.code, o.unit_id, null, jsonb_build_object('kind', e.kind, 'power_point', e.power_point));
+  perform private.log('equipment.' || e.decision, o.code, o.unit_id, null, jsonb_build_object('label', e.label, 'power_point', e.power_point));
   perform private.tell_unit(o.unit_id, 'Thiết bị bếp, điện: ' || case when p_allowed then 'được dùng' else 'không được dùng' end, case when p_allowed then coalesce('Lấy điện ở: ' || e.power_point, '') else coalesce(p_power_point, '') end, '/don/' || o.id);
 end $$;
 

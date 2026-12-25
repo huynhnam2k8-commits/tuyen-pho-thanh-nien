@@ -1,0 +1,11 @@
+project_id = "tptn"
+
+[auth]
+enable_signup = false
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[functions.unit-account]
+verify_jwt = false

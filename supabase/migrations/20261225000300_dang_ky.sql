@@ -153,9 +153,9 @@ begin
   if p_uses_equipment is not null then
     delete from public.order_equipment where order_id = p_order;
     insert into public.order_equipment (order_id, kind, label, quantity, watts, fire_plan, decision)
-    select p_order, x.kind, nullif(btrim(x.label), ''), coalesce(x.quantity, 1), x.watts, x.fire_plan, case x.kind when 'speaker' then 'allowed' else 'waiting' end
+    select p_order, x.kind, case x.kind when 'speaker' then 'Loa kéo' else btrim(x.label) end, coalesce(x.quantity, 1), x.watts, x.fire_plan, case x.kind when 'speaker' then 'allowed' else 'waiting' end
       from jsonb_to_recordset(coalesce(p_equipment, '[]')) as x(kind text, label text, quantity smallint, watts int, fire_plan text)
-     where p_uses_equipment or x.kind = 'speaker';
+     where x.kind = 'speaker' or (p_uses_equipment and length(btrim(x.label)) > 0);
   end if;
   update public.orders set uses_equipment = coalesce(p_uses_equipment, uses_equipment), version = version + 1 where id = p_order;
   return public.get_order(p_order);
@@ -364,6 +364,7 @@ begin
   select * into q from public.requests where id = p_request for update;
   if not found or not (v_staff or q.unit_id = v_unit) then raise exception 'NOT_ALLOWED'; end if;
   if length(btrim(coalesce(p_body, ''))) = 0 then raise exception 'REASON_REQUIRED'; end if;
+  if exists (select 1 from public.request_messages where request_id = p_request and from_staff = v_staff and body = left(btrim(p_body), 1000) and created_at > private.now() - interval '20 seconds') then return; end if;
   insert into public.request_messages (request_id, from_staff, author, body, created_at) values (p_request, v_staff, case when v_staff then 'BQL' else (select name from public.units where id = v_unit) end, left(btrim(p_body), 1000), private.now());
   if v_staff then perform private.tell_unit(q.unit_id, 'BQL trả lời yêu cầu', left(p_body, 200), '/don/yeu-cau');
   else

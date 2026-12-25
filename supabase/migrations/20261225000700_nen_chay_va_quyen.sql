@@ -64,7 +64,7 @@ begin
   for r in select id from public.weeks where published_at is null and publish_at <= t and not skipped loop perform private.do_publish(r.id); end loop;
   -- Đã nộp ảnh mà chưa bấm Gửi: nhắc khi còn 30 và 10 phút
   for r in select o.*, m from public.orders o, unnest(array[30, 10]) m where o.status = 'draft' and o.hold_expires_at > t and o.hold_expires_at <= t + make_interval(mins => m) and exists (select 1 from public.payment_proofs p where p.order_id = o.id) loop
-    perform private.tell_unit(r.unit_id, 'Đơn chưa gửi, còn ' || r.m || ' phút', 'Đã có biên lai nhưng chưa bấm Gửi đăng ký. Quá giờ đóng thì đơn không hợp lệ.', '/dang-ky/minh-chung', true, 'unsent:' || r.id || ':' || r.m);
+    perform private.tell_unit(r.unit_id, 'Đơn chưa gửi, còn ' || r.m || ' phút', 'Đã có biên lai nhưng chưa bấm Gửi đăng ký. Quá giờ đóng thì đơn không hợp lệ.', '/dang-ky/' || r.id || '/minh-chung', true, 'unsent:' || r.id || ':' || r.m);
   end loop;
   for r in select * from public.orders where (status = 'awaiting_payment' and hold_expires_at between t and t + interval '3 hours') or (status = 'needs_fix' and fix_until between t and t + interval '1 hour') loop
     perform private.tell_unit(r.unit_id, case r.status when 'needs_fix' then 'Sắp hết hạn bổ sung đơn ' else 'Sắp hết hạn đóng phí đơn ' end || r.code, 'Hạn ' || private.when_vn(coalesce(r.fix_until, r.hold_expires_at)), '/don/' || r.id, true, 'due:' || r.id || ':' || r.status);
