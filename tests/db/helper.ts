@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { callSql, SIGS_SQL, type Sig } from '../../src/data/mock/rpc-sql';
+import { callSql, SIGS_SQL, type Sig } from '../../src/data/mock/rpc-sql.ts';
 
 const URL = process.env.TPTN_TEST_DB ?? 'postgres://postgres@127.0.0.1:5544/postgres';
 const root = new globalThis.URL('../../', import.meta.url).pathname;
@@ -12,10 +12,13 @@ export const uuid = randomUUID;
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export interface Who { id: string; unit?: string; claims: Record<string, unknown> }
-export class RpcError extends Error { constructor(public code: string, public detail: Record<string, unknown>) { super(code + ' ' + JSON.stringify(detail)); } }
+export class RpcError extends Error {
+  code: string; detail: Record<string, unknown>;
+  constructor(code: string, detail: Record<string, unknown>) { super(code + ' ' + JSON.stringify(detail)); this.code = code; this.detail = detail; }
+}
 
 /** Một cơ sở dữ liệu sạch: phần Supabase giả, toàn bộ migration, đồng hồ thử. */
-export async function freshDb(name: string, opt: { seed?: boolean } = {}) {
+export async function freshDb(name: string, opt: { seed?: boolean; password?: string } = {}) {
   const admin = new pg.Client(URL);
   await admin.connect();
   await admin.query(`drop database if exists ${name} with (force)`);
@@ -25,7 +28,7 @@ export async function freshDb(name: string, opt: { seed?: boolean } = {}) {
   const seed = read('supabase/seed.sql');
   await pool.query(read('tests/db/stubs.sql'));
   for (const f of readdirSync(root + 'supabase/migrations').sort()) await pool.query(read('supabase/migrations/' + f));
-  await pool.query(opt.seed ? seed : seed.split('-- == HẾT PHẦN ĐỒNG HỒ ==')[0]);
+  await pool.query((opt.password ? `set tptn.seed_password = '${opt.password}';\n` : '') + (opt.seed ? seed : seed.split('-- == HẾT PHẦN ĐỒNG HỒ ==')[0]));
   const sql = async <T = any>(q: string, args: unknown[] = []) => (await pool.query(q, args)).rows as T[];
 
   const sigs = new Map((await sql<Sig>(SIGS_SQL)).map((x) => [x.fn, x]));

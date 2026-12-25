@@ -35,7 +35,7 @@ function sessionTask(b: MyBooking, t: (iso: string) => number, add: (x: Task) =>
   const to = `/buoi-ban/${b.id}`;
   if (b.locked) return;
   if (t(b.ends_at) <= 0) {
-    if (!b.report?.submitted_at && t(b.ends_at) > -3 * 864e5) add({ key: b.id, gap: Math.max(1, t(b.report_until)), text: t(b.report_until) > 0 ? `Dọn chỗ, trả xe rồi nộp báo cáo trước ${hm(b.report_until)}` : `Chưa nộp báo cáo buổi ${partWord(b.part)} ${dow(b.date)}`, action: 'Nộp báo cáo', to });
+    if (!b.report?.submitted_at && t(b.ends_at) > -3 * 864e5) add({ key: b.id, gap: t(b.report_until) > 0 ? t(b.report_until) : 12 * 36e5, text: t(b.report_until) > 0 ? `Dọn chỗ, trả xe rồi nộp báo cáo trước ${hm(b.report_until)}` : `Chưa nộp báo cáo buổi ${partWord(b.part)} ${dow(b.date)}`, action: 'Nộp báo cáo', to });
     else if (b.report?.review === 'bad') add({ key: b.id, gap: 1, text: 'Báo cáo cuối buổi chưa đạt', sub: b.report.review_note ?? undefined, action: 'Chụp gửi lại', to });
   } else if (b.suspended_at) add({ key: b.id, gap: 1, text: `Gian hàng đang tạm dừng: ${b.suspended_reason}`, sub: 'Vẫn dọn chỗ, trả xe và nộp báo cáo giúp BQL', action: 'Xem chi tiết', to });
   else if (t(b.starts_at) <= 0) add({ key: b.id, gap: t(b.ends_at), text: `Đang bán ở xe số ${b.cart}, đã ghi ${b.buyers} người mua`, sub: `Hết giờ bán lúc ${hm(b.ends_at)}`, action: 'Ghi người mua', to });

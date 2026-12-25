@@ -13,10 +13,9 @@ export async function mountBuyerForm(root: HTMLElement, token: string, rpc: Rpc,
   let stop = false;
   root.className = 'phieu';
   const logo = el('img', { src: base + 'logo-ctump.png', alt: '', width: 44, height: 44 });
-  logo.onerror = () => logo.remove();
   const title = el('h1', {}, 'Ghi nhận lượt tham gia'), sub = el('p', {}, 'Tuyến phố Thanh niên');
   const body = el('div');
-  root.replaceChildren(el('header', {}, logo, el('div', {}, title, sub)), body);
+  root.replaceChildren(el('header', {}, ...(__LOGO__ ? [logo] : []), el('div', {}, title, sub)), body);
   const fail = (msg: string) => body.replaceChildren(el('div', { class: 'khung' }, el('p', { class: 'loi', role: 'alert' } as any, msg)));
   let page: { cart: number; unit: string; open: boolean; keep_days: number };
   try { page = await rpc('get_buyer_page', { p_token: token }); } catch (e) { fail(say(e)); return () => {}; }

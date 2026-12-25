@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwind from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -45,6 +45,7 @@ export default defineConfig(({ mode }) => {
   const base = demo ? './' : site.base;
   return {
     base,
+    define: { __LOGO__: existsSync('public/logo-ctump.png') },
     plugins: [
       react(), tailwind(), csp(env.VITE_SUPABASE_URL ?? '', demo), realPages(),
       VitePWA({
@@ -66,15 +67,17 @@ export default defineConfig(({ mode }) => {
         workbox: {
           cacheId: 'tptn',
           globPatterns: ['**/*.{js,css,woff2,png,svg}', 'index.html'],
-          globIgnores: ['**/xe/**', '**/m/**', '404.html'],
+          // Phần của BQL và thư viện Excel không tải sẵn cho mọi người, ai mở mới lưu
+          globIgnores: ['**/xe/**', '**/m/**', '404.html', 'assets/{bql,browser,AskAccount,m}-*'],
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [new RegExp(`^${base}m/`)],
-          runtimeCaching: [],
+          runtimeCaching: [{ urlPattern: new RegExp(`${base}assets/.+\\.js$`), handler: 'CacheFirst', options: { cacheName: 'tptn-ma-nguon', expiration: { maxEntries: 30 } } }],
         },
       }),
     ],
     build: {
       target: 'es2022',
+      manifest: !demo,
       outDir: demo ? 'dist-demo' : 'dist',
       rolldownOptions: { input: demo ? 'index.html' : { index: 'index.html', m: 'm/index.html' } },
     },

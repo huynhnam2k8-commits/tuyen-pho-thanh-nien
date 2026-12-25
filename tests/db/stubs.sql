@@ -18,5 +18,6 @@ grant select, insert, delete, update on storage.objects to authenticated, anon;
 create schema realtime; grant usage on schema realtime to anon, authenticated;
 create table realtime.messages (id bigint generated always as identity, topic text, extension text, payload jsonb, event text, private boolean);
 alter table realtime.messages enable row level security;
+grant select, insert on realtime.messages to anon, authenticated;
 create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
 create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql as $$ select pg_notify('realtime', jsonb_build_object('payload', payload, 'event', event, 'topic', topic)::text) $$;

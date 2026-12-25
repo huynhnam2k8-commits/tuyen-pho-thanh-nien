@@ -13,7 +13,10 @@ export interface Admin {
   salt: string;
 }
 export interface Context { ip: string; unitDomain: string; siteUrl: string }
-export class Fail extends Error { constructor(public code: string, public detail: Record<string, unknown> = {}) { super(code); } }
+export class Fail extends Error {
+  code: string; detail: Record<string, unknown>;
+  constructor(code: string, detail: Record<string, unknown> = {}) { super(code); this.code = code; this.detail = detail; }
+}
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));

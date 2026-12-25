@@ -13,7 +13,8 @@ export const configured = DEMO || !!(URL_ && KEY);
 
 let loaded: Promise<Backend> | undefined;
 export const backend = (): Promise<Backend> =>
-  (loaded ??= DEMO ? import('./mock/backend').then((m) => m.createMockBackend()) : import('./supabase/backend').then((m) => m.createSupabaseBackend(URL_!, KEY!)));
+  // Viết thẳng điều kiện để bản phát hành không kéo theo phần xem thử
+  (loaded ??= import.meta.env.MODE === 'demo' ? import('./mock/backend').then((m) => m.createMockBackend()) : import('./supabase/backend').then((m) => m.createSupabaseBackend(URL_!, KEY!)));
 
 /** Bản xem thử dựng lại dữ liệu mỗi lần mở trang nên phiên chỉ nằm trong bộ nhớ */
 export const demoSession = { on: false };

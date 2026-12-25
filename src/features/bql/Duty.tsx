@@ -1,7 +1,6 @@
 import { Ban, Check, Copy, Megaphone, Printer, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Load, showError, useAct, useOnline, useRpc } from '../../app/query';
+import { Load, refresh, showError, useAct, useOnline, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
 import { AppError } from '../../data/errors';
 import { usePhotoSlot } from '../../data/photo';
@@ -11,6 +10,7 @@ import { vnd } from '../../domain/money';
 import { dayLong, dm, dow, hm, hmDay, partName, partWord } from '../../domain/time';
 import { Area, Badge, Button, Card, Chip, Choice, copyText, Empty, H2, Input, Note, Screen, Select, Sheet, toast } from '../../ui/kit';
 import { Cart } from '../../ui/Cart';
+import { PrintPage } from '../../ui/PrintPage';
 import { ItemList, LEVEL_NAME, PhotoField, Photos } from '../chung/chung';
 import { violationTone } from '../them/More';
 import { useCan, useParam } from './Shell';
@@ -51,7 +51,7 @@ function Inspect({ d, c, onSin, onClose }: { d: DutyBoard; c: DutyCart; onSin: (
   const save = async () => {
     const x: Draft = { p_id: id, p_session: d.session!.id, p_cart: c.cart, p_checks: absent ? {} : v, p_note: note, p_photos: photo ? [photo] : [], p_absent: absent, p_after_hours: late };
     setBusy(true);
-    try { await sendInspection(x); toast('Đã lưu phiếu'); if (bad.length || late) return onSin(late ? 'sai_gio' : KIND_OF[bad[0][0]], id); onClose(); }
+    try { await sendInspection(x); void refresh('get_duty_board', 'get_staff_today'); toast('Đã lưu phiếu'); if (bad.length || late) return onSin(late ? 'sai_gio' : KIND_OF[bad[0][0]], id); onClose(); }
     catch (e) { if (e instanceof AppError && e.code === 'NETWORK') { box.set([...box.get(), x]); toast('Đang mất mạng, phiếu tự gửi khi có mạng'); onClose(); } else showError(e); } finally { setBusy(false); }
   };
   return (
@@ -91,11 +91,12 @@ function SinSheet({ kinds, cart, kind: k0, inspection, onClose }: { kinds: Viola
   );
 }
 function Minutes({ name, label, cart, note, onClose }: { name?: string; label: string; cart?: number; note: string; onClose: () => void }) {
-  useEffect(() => { document.body.classList.add('printing'); const d = document.querySelector<HTMLDialogElement>('dialog.sheet[open]'); d?.classList.add('print:hidden'); return () => document.body.classList.remove('printing'); }, []);
   const dots = '……………………………………………';
-  return createPortal(<dialog ref={(e) => { if (e && !e.open) e.showModal(); }} onCancel={onClose} className="m-0 h-full max-h-none w-full max-w-none overflow-auto bg-mute p-3 print:bg-card print:p-0"><style>{'@page { size: A4 portrait; margin: 18mm }'}</style>
-    <div className="mb-3 flex justify-end gap-2 print:hidden"><Button small icon={Printer} onClick={() => window.print()}>In</Button><Button small look="plain" onClick={onClose}>Đóng</Button></div>
-    <article className="mx-auto max-w-[180mm] space-y-4 bg-card p-8 leading-relaxed print:p-0"><p className="text-center font-semibold">BAN QUẢN LÝ TUYẾN PHỐ THANH NIÊN<br />TRƯỜNG ĐẠI HỌC Y DƯỢC CẦN THƠ</p><h1 className="text-center text-title font-extrabold">BIÊN BẢN GHI NHẬN VI PHẠM</h1><p>Hôm nay, lúc {hmDay(now())}, tại Tuyến phố Thanh niên, chúng tôi gồm:</p><p>1. Đại diện Ban Quản lý: {dots}<br />2. Đại diện đơn vị {name ?? dots}: {dots}</p><p>Ghi nhận gian hàng {cart ? `xe số ${cart}` : dots} có hành vi: <b>{label}</b>.</p><p>Mô tả: {note || dots + dots + dots}</p><p>Hình thức xử lý theo Điều 12 Nội quy chung: {dots + dots}</p><p>Ý kiến của đơn vị: {dots + dots + dots}</p><p>Biên bản lập thành 02 bản, mỗi bên giữ 01 bản.</p><div className="grid grid-cols-2 gap-8 pt-4 pb-24 text-center"><p><b>Đại diện đơn vị</b><br />(Ký, ghi rõ họ tên)</p><p><b>Đại diện Ban Quản lý</b><br />(Ký, ghi rõ họ tên)</p></div></article></dialog>, document.body);
+  return (
+    <PrintPage label="Biên bản ghi nhận vi phạm" page="size: A4 portrait; margin: 18mm" onClose={onClose}>
+    <article className="mx-auto max-w-[180mm] space-y-4 bg-card p-8 leading-relaxed print:p-0"><p className="text-center font-semibold">BAN QUẢN LÝ TUYẾN PHỐ THANH NIÊN<br />TRƯỜNG ĐẠI HỌC Y DƯỢC CẦN THƠ</p><h1 className="text-center text-title font-extrabold">BIÊN BẢN GHI NHẬN VI PHẠM</h1><p>Hôm nay, lúc {hmDay(now())}, tại Tuyến phố Thanh niên, chúng tôi gồm:</p><p>1. Đại diện Ban Quản lý: {dots}<br />2. Đại diện đơn vị {name ?? dots}: {dots}</p><p>Ghi nhận gian hàng {cart ? `xe số ${cart}` : dots} có hành vi: <b>{label}</b>.</p><p>Mô tả: {note || dots + dots + dots}</p><p>Hình thức xử lý theo Điều 12 Nội quy chung: {dots + dots}</p><p>Ý kiến của đơn vị: {dots + dots + dots}</p><p>Biên bản lập thành 02 bản, mỗi bên giữ 01 bản.</p><div className="grid grid-cols-2 gap-8 pt-4 pb-24 text-center"><p><b>Đại diện đơn vị</b><br />(Ký, ghi rõ họ tên)</p><p><b>Đại diện Ban Quản lý</b><br />(Ký, ghi rõ họ tên)</p></div></article>
+    </PrintPage>
+  );
 }
 
 function Violations() {

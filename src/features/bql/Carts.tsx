@@ -1,6 +1,5 @@
-import { Plus, Printer, QrCode, Wrench } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { Plus, QrCode, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import site from '../../../site.json';
 import { Load, qc, showError, useAct, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
@@ -11,6 +10,7 @@ import type { AffectedSlot, CartPlace, CartsAdmin, Damage } from '../../data/typ
 import { vnd } from '../../domain/money';
 import { fromLocalInput, hmDay, toLocalInput } from '../../domain/time';
 import { Area, Badge, Button, Card, Choice, Empty, H2, Input, LinkButton, Note, Rows, Screen, Select, Sheet, Tick, toast } from '../../ui/kit';
+import { PrintPage } from '../../ui/PrintPage';
 import { StreetMap } from '../../ui/StreetMap';
 import { PhotoField, Photos, PhotoView } from '../chung/chung';
 import { Qr } from '../dang-ky/qr';
@@ -67,9 +67,10 @@ function NewDamage({ onClose }: { onClose: () => void }) {
 /** Sáu mã khổ A6. Mã in ra chứa nguyên địa chỉ web nên phải chốt địa chỉ rồi mới in. */
 function Stickers({ onClose }: { onClose: () => void }) {
   const [ok, setOk] = useState(false), base = site.origin + site.base;
-  useEffect(() => { document.body.classList.add('printing'); return () => document.body.classList.remove('printing'); }, []);
-  return createPortal(
-    <div className="fixed inset-0 z-50 overflow-auto bg-mute p-4 print:static print:bg-card print:p-0"><style>{'@page { size: A6 portrait; margin: 0 }'}</style>
-      <Card className="mx-auto mb-4 max-w-xl space-y-2 print:hidden"><p className="text-lg font-semibold">In 6 mã dán xe, khổ A6</p><p>Mã chứa địa chỉ <b className="[overflow-wrap:anywhere]">{base}</b>. Đổi tên kho, tên tài khoản GitHub hay dời web thì phải in lại.</p><Tick checked={ok} onChange={(e) => setOk(e.target.checked)}>Địa chỉ này đã chốt</Tick><div className="flex gap-2"><Button icon={Printer} disabled={!ok} onClick={() => print()}>In</Button><Button look="plain" onClick={onClose}>Đóng</Button></div></Card>
-      <div className="mx-auto grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-3 print:block">{[1, 2, 3, 4, 5, 6].map((n) => { const url = `${base}xe/${n}/`; return <article key={n} className="flex aspect-[105/148] flex-col items-center justify-between overflow-hidden bg-card text-center print:h-[148mm] print:w-[105mm] print:break-after-page"><header className="awning w-full py-2 [print-color-adjust:exact]"><p className="text-sm font-semibold">Tuyến phố Thanh niên</p><p className="text-hero leading-tight font-extrabold">Xe số {n}</p></header><Qr text={url} label={`Mã xem gian hàng xe số ${n}`} className="mt-4 w-[62%]" /><div className="p-3"><p className="font-semibold">Quét để xem buổi này bán gì, giá bao nhiêu</p><p className="mt-1 text-note [overflow-wrap:anywhere]">{url.replace('https://', '')}</p></div></article>; })}</div></div>, document.body);
+  return (
+    <PrintPage label="In mã dán xe" page="size: 105mm 148mm; margin: 0" ready={ok} onClose={onClose}>
+      <Card className="mx-auto mb-4 max-w-xl space-y-2 print:hidden"><p className="text-lg font-semibold">In 6 mã dán xe, khổ A6</p><p>Mã chứa địa chỉ <b className="[overflow-wrap:anywhere]">{base}</b>. Đổi tên kho, tên tài khoản GitHub hay dời web thì phải in lại.</p><Tick checked={ok} onChange={(e) => setOk(e.target.checked)}>Địa chỉ này đã chốt</Tick></Card>
+      <div className="mx-auto grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-3 print:block print:max-w-none">{[1, 2, 3, 4, 5, 6].map((n) => { const url = `${base}xe/${n}/`; return <article key={n} className="flex aspect-[105/148] flex-col items-center justify-between overflow-hidden bg-card text-center print:h-[148mm] print:w-[105mm] print:break-after-page"><header className="awning w-full py-2 [print-color-adjust:exact]"><p className="text-sm font-semibold">Tuyến phố Thanh niên</p><p className="text-hero leading-tight font-extrabold">Xe số {n}</p></header><Qr text={url} label={`Mã xem gian hàng xe số ${n}`} className="mt-4 w-[62%]" /><div className="p-3"><p className="font-semibold">Quét để xem buổi này bán gì, giá bao nhiêu</p><p className="mt-1 text-note [overflow-wrap:anywhere]">{url.replace('https://', '')}</p></div></article>; })}</div>
+    </PrintPage>
+  );
 }

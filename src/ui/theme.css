@@ -136,10 +136,10 @@
   .roll-in { animation-name: fade-in; animation-duration: 200ms !important; }
 }
 
-/* In bảng giá A4 và mã QR dán xe A6 */
+/* Trang in: bảng giá A4, mã QR dán xe A6, biên bản */
+dialog.print-page { margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; padding: 12px; border: 0; overflow: auto; background: var(--mute); color: var(--ink); }
 @media print {
   html, body, #root { height: auto; background: var(--card); }
-  body.printing > #root { display: none; }
-  .print-only { display: block !important; }
+  body.printing > #root, dialog.sheet { display: none !important; }
+  dialog.print-page { position: static !important; height: auto; padding: 0; overflow: visible; background: var(--card); }
 }
-@media screen { .print-only { display: none; } }

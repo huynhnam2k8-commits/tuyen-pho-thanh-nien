@@ -1,5 +1,4 @@
-// Gom mọi màn của đơn vị vào một gói mã, khách và BQL không phải tải
-export { Component as UnitHome } from './trang-chu/UnitHome';
+// Gom các màn của đơn vị vào một gói mã, khách và BQL không phải tải. Trang chủ tách riêng để lần đầu mở nhẹ hơn.
 export { Component as PickCarts } from './dang-ky/ChonCho';
 export { Component as Items } from './dang-ky/MatHang';
 export { Component as Pay } from './dang-ky/DongPhi';

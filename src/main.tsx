@@ -3,6 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { DEMO } from './data/repository';
 
+// Vừa phát hành bản mới thì tệp mã cũ không còn trên máy chủ: tải lại một lần để lấy bản mới
+addEventListener('vite:preloadError', (e) => {
+  try {
+    if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem('tptn-tai-lai')) < 60_000) return;
+    sessionStorage.setItem('tptn-tai-lai', String(Date.now()));
+    e.preventDefault(); location.reload();
+  } catch { /* máy chặn bộ nhớ thì trang báo lỗi có sẵn nút Tải lại */ }
+});
+
 const root = document.getElementById('root')!;
 // GitHub Pages không đặt được frame-ancestors: bị nhúng trong khung của web khác thì không vẽ giao diện.
 if (self !== top && !DEMO) {

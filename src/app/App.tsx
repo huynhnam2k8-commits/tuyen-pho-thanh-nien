@@ -19,12 +19,12 @@ const bql = (pick: (m: typeof import('../features/bql')) => ComponentType) => as
 const info = (pick: (m: typeof import('../features/khach/Docs')) => ComponentType) => async () => ({ Component: pick(await import('../features/khach/Docs')) });
 
 const routes: RouteObject[] = [{
-  element: <Root />, errorElement: <Crash />, children: [
+  element: <Root />, errorElement: <Crash />, hydrateFallbackElement: <div className="p-4"><Skeleton rows={4} /></div>, children: [
     { index: true, element: <Front /> },
     { path: 'xe/:n', element: <CartPage /> },
     { path: 'noi-quy', lazy: info((m) => m.Rules) }, { path: 'quy-trinh', lazy: info((m) => m.Process) }, { path: 'quyen-rieng-tu', lazy: info((m) => m.Privacy) },
     { path: 'dang-nhap', lazy: () => import('../features/tai-khoan/Login') }, { path: 'kich-hoat', lazy: () => import('../features/tai-khoan/Activate') }, { path: 'xin-mo-tai-khoan', lazy: () => import('../features/tai-khoan/AskAccount') },
-    ...(DEMO ? [{ path: 'm', lazy: () => import('./DemoBuyer') }] : []),
+    ...(import.meta.env.MODE === 'demo' ? [{ path: 'm', lazy: () => import('./DemoBuyer') }] : []),
     { element: <Need kind="unit" />, children: [
       { path: 'dang-ky', lazy: unit((m) => m.PickCarts) }, { path: 'dang-ky/:id/mat-hang', lazy: unit((m) => m.Items) }, { path: 'dang-ky/:id/dong-phi', lazy: unit((m) => m.Pay) }, { path: 'dang-ky/:id/minh-chung', lazy: unit((m) => m.Proof) }, { path: 'dang-ky/:id/xong', lazy: unit((m) => m.Sent) },
       { path: 'don', lazy: unit((m) => m.Orders) }, { path: 'don/yeu-cau', lazy: unit((m) => m.Requests) }, { path: 'don/:id', lazy: unit((m) => m.OrderDetail) },
@@ -43,7 +43,7 @@ const router = DEMO ? createMemoryRouter(routes) : createBrowserRouter(routes, {
 if (DEMO) Object.assign(window, { tptnGo: (to: string) => router.navigate(to) });   // bản xem thử không có thanh địa chỉ
 
 const UpdateBar = lazy(() => import('./UpdateBar'));
-const DemoBar = lazy(() => import('./DemoBar'));
+const DemoBar = import.meta.env.MODE === 'demo' ? lazy(() => import('./DemoBar')) : null;
 const MfaGate = lazy(() => import('../features/tai-khoan/Mfa').then((m) => ({ default: m.MfaGate })));
 
 export const App = () => <QueryClientProvider client={qc}><CartSymbol /><RouterProvider router={router} /><Toasts /></QueryClientProvider>;
@@ -52,7 +52,7 @@ function Root() {
   const { data: me } = useMe();
   return (
     <div className="flex h-full flex-col">
-      {DEMO && <Suspense><DemoBar /></Suspense>}
+      {DemoBar && <Suspense><DemoBar /></Suspense>}
       {!DEMO && me?.test && <p className="bg-coral px-3 py-1 text-center text-note font-semibold">Dữ liệu mẫu, không chuyển tiền thật</p>}
       {!DEMO && import.meta.env.PROD && <Suspense><UpdateBar /></Suspense>}
       <Offline />
@@ -93,10 +93,12 @@ export function Rail({ items, dots = {}, title }: { items: [string, string, Luci
 function UnitShell({ children }: { children: ReactNode }) {
   const { data: me } = useMe();
   const home = qc.getQueryData<{ sessions: { ends_at: string; report: { submitted_at: string | null } | null }[] }>(['get_home', {}]);
+  // Trang chủ hiện xong thì tải sẵn các màn còn lại, để lúc 13h00 thứ Sáu chỉ còn lệnh giữ xe
+  useEffect(() => { const t = setTimeout(() => void import('../features/unit').catch(() => {}), 1500); return () => clearTimeout(t); }, []);
   const due = !!home?.sessions.some((b) => Date.parse(b.ends_at) <= now() && !b.report?.submitted_at);
   return <div className="flex h-full"><Rail items={TABS} dots={{ '/buoi-ban': due }} title={me?.unit?.name ?? ''} /><div className="flex min-w-0 flex-1 flex-col"><div className="min-h-0 flex-1">{children}</div><Tabs items={TABS} dots={{ '/buoi-ban': due }} /></div></div>;
 }
-const UnitHome = lazy(() => import('../features/unit').then((m) => ({ default: m.UnitHome })));
+const UnitHome = lazy(() => import('../features/trang-chu/UnitHome').then((m) => ({ default: m.Component })));
 const StaffShell = lazy(() => import('../features/bql').then((m) => ({ default: m.StaffShell })));
 
 function Paused() {
