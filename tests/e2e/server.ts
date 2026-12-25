@@ -88,11 +88,13 @@ const api = createServer(async (q, r) => {
   const raw = Buffer.concat(chunks), body = (): any => (raw.length ? JSON.parse(raw.toString()) : {}), me = claimsOf(q);
   // Cửa riêng của bài thử: dựng lại dữ liệu, dời giờ, hỏi thẳng cơ sở dữ liệu, giả mất mạng
   if (p === '/_thu') {
-    const { reset, clock, query, args, ...f } = body();
-    Object.assign(faults, f);
-    if (reset) { await ear.end(); await db.close(); db = await open(); ear = await listen(); refresh.clear(); }
-    if (clock) { await sql('select private.set_clock($1)', [clock]); await sql('select private.tick()'); }
-    return send(200, query ? await sql(query, args ?? []) : faults);
+    try {
+      const { reset, clock, query, args, ...f } = body();
+      Object.assign(faults, f);
+      if (reset) { await ear.end(); await db.close(); db = await open(); ear = await listen(); refresh.clear(); }
+      if (clock) { await sql('select private.set_clock($1)', [clock]); await sql('select private.tick()'); }
+      return send(200, query ? await sql(query, args ?? []) : faults);
+    } catch (e) { return send(500, String(e)); }
   }
   if (faults.down) return send(503, { message: 'quá tải' });
   if (faults.slow) await new Promise((d) => setTimeout(d, faults.slow));

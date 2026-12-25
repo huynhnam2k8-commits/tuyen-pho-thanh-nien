@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { clean, clock, device, login, noSideScroll, reset, sql, stall, thu, totp, watch } from './tro-giup.ts';
+import { clean, clock, device, login, loginAdmin, noSideScroll, reset, sql, stall, thu, watch } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await reset(); await clock('2026-12-25T13:20'); });
@@ -51,11 +51,7 @@ test('Đúng ở mọi cỡ màn hình, không cuộn ngang; trợ năng của c
   test.setTimeout(240_000);
   const u = await device(browser, page), b = await device(browser, page);
   await login(u, 'SONGHAU');
-  await login(b, 'quantri@mau.vn');
-  await b.getByRole('button', { name: /Chép khóa để nhập tay/ }).click();
-  await b.getByLabel('Mã 6 số trong ứng dụng').fill(totp(await b.evaluate(() => navigator.clipboard.readText())));
-  await b.getByRole('button', { name: 'Xác nhận' }).click();
-  await expect(b.getByText('đơn chờ duyệt')).toBeVisible();
+  await loginAdmin(b);
   const id = (await sql(`select id from public.orders where code = 'D014'`))[0].id, sale = (await sql(`select mau.b(78, '1@T6C') as id`))[0].id;
   const screens: [Page, string[]][] = [[u, ['', 'dang-ky', 'don', `don/${id}`, 'don/yeu-cau', 'buoi-ban', `buoi-ban/${sale}`, 'them', 'them/thong-bao', 'them/don-vi', 'them/chap-hanh', 'them/mat-khau', 'noi-quy', 'quyen-rieng-tu']], [b, ['bql', 'bql/so-do', 'bql/minh-chung', 'bql/yeu-cau', 'bql/hoan-phi', 'bql/bao-cao', 'bql/truc', 'bql/truc?tab=vi-pham', 'bql/phan-cong', 'bql/xe', 'bql/nguoi-mua', 'bql/don-vi', 'bql/thong-bao', 'bql/thong-ke', 'bql/nhat-ky', 'bql/thiet-lap', 'bql/them']]];
   const bad: string[] = [];

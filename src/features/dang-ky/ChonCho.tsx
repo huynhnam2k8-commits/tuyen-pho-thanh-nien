@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Load, refresh, UNSURE, useAct, useMe, usePhase, useRpc, useWeekMap } from '../../app/query';
 import { now } from '../../data/clock';
+import { AppError, errorText } from '../../data/errors';
 import { call } from '../../data/repository';
 import type { CartPlace, MapSession, WeekMap } from '../../data/types';
 import { vnd } from '../../domain/money';
@@ -124,12 +125,13 @@ function Picker({ week, loading, phase, tabs }: { week: ReturnType<typeof bookin
   const joinWait = () => act.run(() => call('join_waitlist', { p_session: s!.id, p_preferred: [], p_flexible: flexible }), (r) => { setWait(false); toast(r.ahead ? `Đã vào hàng chờ, trước bạn còn ${r.ahead} đơn vị` : 'Đã vào hàng chờ, bạn đứng đầu'); });
 
   const sub = phase === 'open' ? `Đang nhận đăng ký, đóng lúc ${hm(w!.close_at)}` : phase === 'extra' ? `Đăng ký bổ sung, đóng trước mỗi buổi ${w!.extra_lead_hours} giờ` : phase === 'upcoming' ? `Mở lúc ${hmDay(w!.open_at)}` : phase === 'review' ? `Đã đóng. Công bố lúc ${hmDay(w!.publish_at)}` : PHASE_NAME[phase ?? 'done'];
+  const locked = me?.unit?.status === 'locked' && errorText(new AppError('UNIT_LOCKED', { reason: me.unit.lock_reason }));
   const hasProof = !!draftId && mineHeld.length > 0 && mineHeld[0][5] === w!.close_at;
 
   return (
     <Screen title={`Đăng ký tuần ${w!.week_no}`} sub={sub}
       right={<Button small look="text" icon={CalendarDays} onClick={() => setWhole((x) => !x)}>{whole ? 'Từng buổi' : 'Cả tuần'}</Button>}
-      footer={!open ? undefined : hasProof ? <div className="flex items-center gap-3"><p className="flex-1 text-sm">Đơn trước đã có biên lai nhưng chưa gửi.</p><LinkButton to={`/dang-ky/${draftId}/minh-chung`}>Gửi đơn</LinkButton></div>
+      footer={!open || locked ? undefined : hasProof ? <div className="flex items-center gap-3"><p className="flex-1 text-sm">Đơn trước đã có biên lai nhưng chưa gửi.</p><LinkButton to={`/dang-ky/${draftId}/minh-chung`}>Gửi đơn</LinkButton></div>
         : full ? (s!.my_wish ? <div className="flex items-center gap-3"><p className="flex-1 text-sm"><b>Đơn vị đang trong hàng chờ buổi này.</b> BQL xếp sau giờ đóng.</p><Button look="plain" busy={act.busy && 'Đang bỏ…'} onClick={() => act.run(() => call('leave_waitlist', { p_wish: s!.my_wish! }), 'Đã rời hàng chờ')}>Rời</Button></div> : w!.waitlist ? <Button wide icon={Users} onClick={() => setWait(true)}>Vào hàng chờ buổi này</Button> : undefined)
         : <div className="flex items-center gap-3">
             <button type="button" className="min-h-11 min-w-0 flex-1 text-left" disabled={!chosen.length} onClick={() => setCart(true)} aria-label={chosen.length ? `Xem ${chosen.length} lượt đang chọn` : undefined}>
@@ -139,6 +141,7 @@ function Picker({ week, loading, phase, tabs }: { week: ReturnType<typeof bookin
           </div>}>
       <div className="-mx-4 -mt-4 border-b border-line bg-card"><Steps at={chosen.length ? 3 : s ? 2 : 1} /></div>
       {tabs && <div className="flex gap-2 overflow-x-auto">{tabs}</div>}
+      {locked && <Note tone="bad">{locked}</Note>}
       {phase === 'upcoming' && <div className="rounded-btn bg-sun px-4 py-2.5 text-center font-semibold">Mở sau <b className="text-lg font-extrabold"><Countdown to={w!.open_at} /></b><p className="text-sm font-normal">Trang tự mở đúng giờ, bạn không cần tải lại.</p></div>}
       {!map.live && open && <p className="flex items-center gap-2 text-sm text-ink-2"><span className="size-2.5 rounded-full bg-sun" aria-hidden />Đang kết nối lại, sơ đồ cập nhật mỗi 10 giây</p>}
       <Load q={map} rows={1} tall>{(d) => (

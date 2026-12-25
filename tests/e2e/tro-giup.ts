@@ -47,6 +47,16 @@ export function totp(key: string) {
   const h = createHmac('sha1', k).update(t).digest(), o = h[19] & 15;
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
 }
+/** Đăng nhập quản trị và bật mã hai lớp lần đầu, trả về khóa để sinh mã lần sau */
+export async function loginAdmin(p: Page) {
+  await login(p, 'quantri@mau.vn');
+  await p.getByRole('button', { name: /Chép khóa để nhập tay/ }).click();
+  const key = await p.evaluate(() => navigator.clipboard.readText());
+  await p.getByLabel('Mã 6 số trong ứng dụng').fill(totp(key));
+  await p.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(p.getByText('đơn chờ duyệt')).toBeVisible();
+  return key;
+}
 /** Ảnh PNG 600×900 có chữ, vẽ ngay trong trình duyệt để mỗi lần một ảnh khác nhau */
 export async function photo(p: Page, text: string) {
   const b64 = await p.evaluate((t) => { const c = document.createElement('canvas'); c.width = 600; c.height = 900; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 900); g.fillStyle = '#123'; g.font = '40px sans-serif'; g.fillText(t, 40, 200); return c.toDataURL('image/png').split(',')[1]; }, text);
