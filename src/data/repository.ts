@@ -38,8 +38,10 @@ export async function call<K extends keyof RpcArgs>(fn: K, ...[args]: Args<K>): 
   if (!configured) throw new AppError('NOT_CONFIGURED');
   const guest = !DEMO && !hasSession();
   const out = await retrying(async () => (guest ? guestRpc(fn, args ?? {}) : (await backend()).rpc(fn, (args ?? {}) as Record<string, unknown>)));
-  const t = (out as { server_now?: string } | null)?.server_now;
-  if (t) setServerNow(t);
+  const x = out as { server_now?: string; contact?: unknown } | null;
+  if (x?.server_now) setServerNow(x.server_now);
+  // Nhớ số liên hệ BQL để lúc máy chủ nghỉ vẫn chỉ được người dùng gọi ai
+  if (x?.contact) try { localStorage.setItem('tptn-lien-he', JSON.stringify(x.contact)); } catch { /* máy chặn bộ nhớ */ }
   return out as Out<K>;
 }
 

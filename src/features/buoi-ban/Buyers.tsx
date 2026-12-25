@@ -1,8 +1,9 @@
 import { Check, QrCode, RefreshCw, UserPlus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { refresh, showError, useAct, useOnline, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
-import { AppError } from '../../data/errors';
+import { isTransient } from '../../data/errors';
+import { outbox } from '../../data/outbox';
 import { call, DEMO } from '../../data/repository';
 import type { MyBookingFull } from '../../data/types';
 import { hm } from '../../domain/time';
@@ -11,7 +12,7 @@ import { Badge, Button, copyText, Input, LinkButton, Note, Sheet, toast } from '
 import { Qr } from '../dang-ky/qr';
 
 interface Waiting { p_booking: string; p_name: string; p_code: string; p_class: string; p_idem: string }
-const box = { get: (): Waiting[] => { try { return JSON.parse(localStorage.getItem('tptn-phieu') ?? '[]'); } catch { return []; } }, set: (x: Waiting[]) => { try { if (x.length) localStorage.setItem('tptn-phieu', JSON.stringify(x)); else localStorage.removeItem('tptn-phieu'); } catch { /* chỉ mất phần chờ gửi */ } } };
+const box = outbox<Waiting>('tptn-phieu', (x) => x.p_idem, (x) => call('add_buyer_manual', { ...x }));
 
 export function Buyers({ b }: { b: MyBookingFull }) {
   const act = useAct(), online = useOnline();
@@ -20,13 +21,14 @@ export function Buyers({ b }: { b: MyBookingFull }) {
   const school = b.places.school_form_url;
   // Phiếu người mua không dùng kết nối tức thời: hỏi lại mỗi 3 giây khi đang mở chặng này
   const q = useRpc('list_session_buyers', { p_booking: b.id }, { enabled: !school, refetchInterval: live ? 3000 : 30_000, staleTime: 0 });
-  // Phiếu gõ lúc mất mạng: có mạng thì tự gửi, gửi xong xóa khỏi máy
-  const sending = useRef(false);
+  // Phiếu gõ lúc mất mạng: có mạng thì tự gửi, chưa được thì 10 giây sau thử lại
   useEffect(() => {
-    if (!online || !queue.length || sending.current) return;
-    sending.current = true;
-    void (async () => { const left: Waiting[] = []; for (const x of queue) try { await call('add_buyer_manual', { ...x }); } catch (e) { if (e instanceof AppError && e.code === 'NETWORK') left.push(x); else showError(e); } box.set(left); setQueue(left); sending.current = false; void refresh('list_session_buyers'); })();
-  }, [online, queue]);
+    if (!online || !queue.length) return;
+    const run = () => void box.flush().then((bad) => { bad.forEach(showError); setQueue(box.get()); void refresh('list_session_buyers'); });
+    run();
+    const t = setInterval(run, 10_000);
+    return () => clearInterval(t);
+  }, [online, queue.length]);
 
   if (school) return <><p>Buổi này ghi người mua bằng biểu mẫu của Nhà trường. Đưa mã cho người mua quét sau mỗi lần bán.</p><Qr text={school} label="Mã biểu mẫu của Nhà trường" className="mx-auto w-full max-w-72" /><Button wide look="plain" onClick={() => void copyText(school, 'Đã chép liên kết')}>Chép liên kết</Button></>;
   const rows = q.data?.rows ?? [], pending = rows.filter((r) => r.status === 'pending'), done = rows.filter((r) => r.status !== 'pending');
@@ -41,9 +43,9 @@ export function Buyers({ b }: { b: MyBookingFull }) {
       {done.length > 0 && <details><summary className="min-h-11 py-2 text-sm font-semibold">Phiếu đã xử lý ({done.length})</summary><ul className="divide-y divide-line text-sm">{done.slice(0, 50).map((r) => <li key={r.id} className="flex justify-between gap-2 py-1.5"><span className={r.status === 'confirmed' ? '' : 'text-ink-2 line-through'}>{r.name}, <span className="num">{r.code}</span></span><span className="text-ink-2">{r.status === 'confirmed' ? hm(r.at) : r.status === 'void' ? 'không tính' : 'bỏ qua'}{r.source === 'manual' && ', gõ tay'}</span></li>)}</ul></details>}
       {qr && <QrSheet b={b} n={pending.length} rows={pending} decide={decide} onClose={() => setQr(false)} />}
       {hand && <HandSheet b={b} busy={act.busy} onClose={() => setHand(false)} onSend={(x) => {
-        const add = () => { const next = [...box.get(), x]; box.set(next); setQueue(next); toast('Đang mất mạng, phiếu nằm tạm trong máy'); };
+        const add = () => { box.add(x); setQueue(box.get()); toast('Đang mất mạng, phiếu nằm tạm trong máy'); };
         if (!online) return void add();
-        void call('add_buyer_manual', { ...x }).then(() => { toast('Đã ghi'); void refresh('list_session_buyers'); }).catch((e) => (e instanceof AppError && e.code === 'NETWORK' ? add() : showError(e)));
+        void call('add_buyer_manual', { ...x }).then(() => { toast('Đã ghi'); void refresh('list_session_buyers'); }).catch((e) => (isTransient(e) ? add() : showError(e)));
       }} />}
     </>
   );

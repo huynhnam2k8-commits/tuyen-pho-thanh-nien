@@ -27,7 +27,7 @@ export function UnitMore() {
 }
 export function LogoutSheet({ onClose }: { onClose: () => void }) {
   const act = useAct(), go = useNavigate();
-  const leave = (all: boolean) => act.run(() => logOut(all), () => { onClose(); void go('/', { replace: true }); });
+  const leave = (all: boolean) => act.run(() => logOut(all), () => { onClose(); void go('/dang-nhap', { replace: true }); });
   return <Sheet title="Đăng xuất" onClose={onClose}><div className="space-y-2"><Button wide busy={act.busy && 'Đang đăng xuất…'} onClick={() => void leave(false)}>Đăng xuất máy này</Button><Button wide look="plain" disabled={act.busy} onClick={() => void leave(true)}>Đăng xuất khỏi mọi thiết bị</Button></div></Sheet>;
 }
 export function Notices({ back = '/them' }: { back?: string }) {

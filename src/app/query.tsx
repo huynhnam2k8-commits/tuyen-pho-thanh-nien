@@ -7,7 +7,7 @@ import { backend, call, hasSession } from '../data/repository';
 import type { RpcArgs } from '../data/rpc-args.gen';
 import type { Me, RpcResult, Week, WeekMap } from '../data/types';
 import { weekPhase, type Phase } from '../domain/week';
-import { Failed, Skeleton, toast } from '../ui/kit';
+import { Button, Empty, Failed, Skeleton, toast } from '../ui/kit';
 
 export const qc: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: (e, q) => { if (e instanceof AppError && e.code === 'SESSION_EXPIRED' && q.queryKey[0] !== 'me') void qc.invalidateQueries({ queryKey: ['me'] }); } }),
@@ -20,10 +20,16 @@ export function useRpc<K extends keyof RpcArgs>(fn: K, args?: RpcArgs[K], opt: P
 }
 export const refresh = async (...fns: (keyof RpcArgs)[]) => { await Promise.all(fns.length ? fns.map((f) => qc.invalidateQueries({ queryKey: [f] })) : [qc.invalidateQueries()]); };
 
+/** Không hỏi được máy chủ: dự án đang tạm dừng, hoặc mất đường truyền */
+export const isDown = (e: Error | null) => e instanceof AppError && ['PAUSED', 'NETWORK'].includes(e.code);
+export function Resting({ onRetry }: { onRetry: () => void }) {
+  const c = (() => { try { return JSON.parse(localStorage.getItem('tptn-lien-he') ?? 'null'); } catch { return null; } })();
+  return <Empty title={navigator.onLine ? 'Web đang tạm nghỉ' : 'Đang mất mạng'} action={<Button look="plain" onClick={onRetry}>Thử lại</Button>}>{navigator.onLine ? `Máy chủ chưa trả lời. Bạn thử lại sau ít phút, hoặc liên hệ BQL${c?.phone ? ` qua số ${c.phone}` : ''}.` : 'Có mạng lại thì web tự tải tiếp.'}</Empty>;
+}
 /** Bốn trạng thái của mọi màn: đang tải, lỗi, có dữ liệu (màn tự lo trạng thái trống); mất mạng thì thanh trên cùng báo. */
 export function Load<T>({ q, children, rows = 3, tall }: { q: UseQueryResult<T, Error>; children: (d: T) => ReactNode; rows?: number; tall?: boolean }) {
   if (q.data !== undefined && q.data !== null) return <>{children(q.data)}</>;
-  if (q.error) return <Failed message={errorText(q.error)} onRetry={() => void q.refetch()} />;
+  if (q.error) return isDown(q.error) ? <Resting onRetry={() => void q.refetch()} /> : <Failed message={errorText(q.error)} onRetry={() => void q.refetch()} />;
   return <Skeleton rows={rows} className={tall ? 'h-72' : 'h-20'} />;
 }
 

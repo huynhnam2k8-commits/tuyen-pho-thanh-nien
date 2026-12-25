@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { clean, clock, device, hideToasts, login, noSideScroll, PASSWORD, phone, reset, sql, thu, totp } from './tro-giup.ts';
+import { clean, clock, device, hideToasts, login, noSideScroll, PASSWORD, reset, sql, totp } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 let admin: Page, key = '';
@@ -168,10 +168,9 @@ test('Xuất Excel đúng cột sheet cũ, sao lưu tuần, danh sách người 
 
 test('Đăng xuất chỉ xóa khóa của web này', async () => {
   await admin.evaluate(() => localStorage.setItem('web-khac', 'giữ lại'));
-  if (phone(admin)) await admin.goto('bql/them'); else await admin.goto('bql/them');
+  await admin.goto('bql/them');
   await admin.getByRole('button', { name: 'Đăng xuất' }).first().click();
-  await admin.getByRole('dialog').getByRole('button', { name: /máy này|Đăng xuất/ }).first().click();
-  await expect(admin.getByRole('link', { name: 'Đăng nhập' }).or(admin.getByRole('button', { name: 'Đăng nhập' }))).toBeVisible();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Đăng xuất máy này' }).click();
+  await expect(admin.getByLabel('Tên viết tắt của đơn vị')).toBeVisible();
   expect(await admin.evaluate(() => [localStorage.getItem('web-khac'), localStorage.getItem('tptn-auth')])).toEqual(['giữ lại', null]);
-  await thu({});
 });

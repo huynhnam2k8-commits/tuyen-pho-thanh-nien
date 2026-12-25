@@ -3,14 +3,13 @@ import { CalendarPlus, House, Menu, ReceiptText, Store, WifiOff, type LucideIcon
 import { Component, lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, MemoryRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { now } from '../data/clock';
-import { AppError } from '../data/errors';
 import { call, DEMO } from '../data/repository';
 import type { Me } from '../data/types';
 import { hm } from '../domain/time';
 import { CartPage, GuestHome } from '../features/khach/Guest';
 import { CartSymbol } from '../ui/Cart';
 import { Button, Empty, LinkButton, Screen, Skeleton, Toasts } from '../ui/kit';
-import { qc, useMe, useOnline } from './query';
+import { isDown, qc, Resting, useMe, useOnline } from './query';
 
 const BASE = import.meta.env.BASE_URL;
 type Pick<M> = (m: M) => ComponentType;
@@ -42,7 +41,7 @@ const routes = (
 );
 
 // Đợi trang hiện xong mới tải sẵn cho lần sau, để lần đầu trên 4G không phải giành mạng
-const UpdateBar = lazy(() => new Promise((r) => setTimeout(r, 3000)).then(() => import('./UpdateBar')));
+const UpdateBar = lazy(() => new Promise((r) => setTimeout(r, 3000)).then(() => import('./UpdateBar')).catch(() => ({ default: () => null })));   // mất mạng lúc này thì thôi, lần mở sau tải
 const DemoBar = import.meta.env.MODE === 'demo' ? lazy(() => import('./DemoBar')) : null;
 const MfaGate = lazy(() => import('../features/tai-khoan/Mfa').then((m) => ({ default: m.MfaGate })));
 
@@ -52,7 +51,7 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
   componentDidCatch(e: unknown) { console.error(e); }
   render() {
     if (!this.state.bad) return this.props.children;
-    return <div className="p-4"><Empty title="Trang này vừa gặp trục trặc" action={<Button onClick={() => location.reload()}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi, bạn chụp màn hình gửi BQL.</Empty></div>;
+    return <div className="p-4"><Empty title={navigator.onLine ? 'Trang này vừa gặp trục trặc' : 'Đang mất mạng nên chưa mở được trang này'} action={<Button onClick={() => location.reload()}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi, bạn chụp màn hình gửi BQL.</Empty></div>;
   }
 }
 const screens = <Guard><Routes>{routes}</Routes></Guard>;
@@ -113,14 +112,11 @@ function UnitShell({ children }: { children: ReactNode }) {
 const UnitHome = lazy(() => import('../features/trang-chu/UnitHome').then((m) => ({ default: m.Component })));
 const StaffShell = lazy(() => import('../features/bql').then((m) => ({ default: m.StaffShell })));
 
-function Paused() {
-  const c = (() => { try { return JSON.parse(localStorage.getItem('tptn-lien-he') ?? 'null'); } catch { return null; } })();
-  return <Screen title="Tuyến phố Thanh niên"><Empty title="Web đang tạm nghỉ" action={<Button look="plain" onClick={() => location.reload()}>Thử lại</Button>}>Bạn liên hệ BQL{c?.phone ? ` qua số ${c.phone}` : ''} để mở lại nhé.</Empty></Screen>;
-}
+const Away = ({ onRetry }: { onRetry: () => void }) => <Screen title="Tuyến phố Thanh niên"><Resting onRetry={onRetry} /></Screen>;
 function Front() {
   const me = useMe();
   if (me.isPending) return <div className="p-4"><Skeleton rows={4} /></div>;
-  if (me.error instanceof AppError && me.error.code === 'PAUSED') return <Paused />;
+  if (!me.data && isDown(me.error)) return <Away onRetry={() => void me.refetch()} />;
   if (me.data?.kind === 'unit') return <UnitShell><Suspense fallback={<div className="p-4"><Skeleton rows={4} /></div>}><UnitHome /></Suspense></UnitShell>;
   if (me.data?.kind === 'staff') return <Navigate to="/bql" replace />;
   return <GuestHome />;
@@ -129,7 +125,7 @@ function Front() {
 function Need({ kind }: { kind: 'unit' | 'staff' }) {
   const me = useMe(), at = useLocation();
   if (me.isPending) return <div className="p-4"><Skeleton rows={4} /></div>;
-  if (me.error instanceof AppError && me.error.code === 'PAUSED') return <Paused />;
+  if (!me.data && isDown(me.error)) return <Away onRetry={() => void me.refetch()} />;
   if (!me.data) return <Navigate to="/dang-nhap" replace state={{ from: at.pathname }} />;
   if (me.data.kind !== kind) return <Navigate to="/" replace />;
   if (me.data.mfa === 'needed') return <MfaGate onDone={() => {}} />;

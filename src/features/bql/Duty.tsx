@@ -2,7 +2,8 @@ import { Ban, Check, Copy, Megaphone, Printer, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Load, refresh, showError, useAct, useOnline, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
-import { AppError } from '../../data/errors';
+import { isTransient } from '../../data/errors';
+import { outbox } from '../../data/outbox';
 import { usePhotoSlot } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { AffectedSlot, DutyBoard, DutyCart, Violation, ViolationKind } from '../../data/types';
@@ -20,7 +21,7 @@ const CHECKS: [string, string][] = [['place', 'Đúng xe, đúng vị trí, khô
 const KIND_OF: Record<string, string> = { place: 'sai_xe', items: 'sai_hang', price: 'bang_gia', food: 've_sinh', power: 'day_dien', trash: 'rac', noise: 'loa' };
 type Draft = Parameters<typeof sendInspection>[0];
 const sendInspection = (x: { p_id: string; p_session: string; p_cart: number; p_checks: Record<string, 'ok' | 'bad'>; p_note: string; p_photos: string[]; p_absent: boolean; p_after_hours: boolean }) => call('record_inspection', x);
-const box = { get: (): Draft[] => { try { return JSON.parse(localStorage.getItem('tptn-kiem-tra') ?? '[]'); } catch { return []; } }, set: (x: Draft[]) => { try { localStorage.setItem('tptn-kiem-tra', JSON.stringify(x)); } catch { /* bỏ qua */ } } };
+const box = outbox<Draft>('tptn-kiem-tra', (x) => x.p_id, sendInspection);
 
 export function Duty() {
   const [tab, setTab] = useState(useParam('tab') === 'vi-pham' ? 'v' : 'b');
@@ -29,7 +30,7 @@ export function Duty() {
 function Board() {
   const q = useRpc('get_duty_board', {}, { refetchInterval: 15_000 }), online = useOnline(), [open, setOpen] = useState<number | null>(null), [sin, setSin] = useState<{ cart?: DutyCart; kind?: string; inspection?: string } | null>(null);
   // Phiếu điền lúc mất mạng: có mạng tự gửi
-  useEffect(() => { if (!online) return; void (async () => { const left: Draft[] = []; for (const x of box.get()) try { await sendInspection(x); } catch (e) { if (e instanceof AppError && e.code === 'NETWORK') left.push(x); } box.set(left); if (!left.length) void q.refetch(); })(); }, [online]);
+  useEffect(() => { if (online && box.get().length) void box.flush().then((bad) => { bad.forEach(showError); void q.refetch(); }); }, [online]);
   return (
     <Load q={q} rows={4}>{(d) => (d.session ? <>
       <p className="font-semibold">{partName(d.session.part)} {dayLong(d.session.date)}, <span className="num">{hm(d.session.starts_at)} đến {hm(d.session.ends_at)}</span>{d.session.locked && <> <Badge tone="bad">Khóa: {d.session.locked}</Badge></>}</p>
@@ -53,7 +54,7 @@ function Inspect({ d, c, onSin, onClose }: { d: DutyBoard; c: DutyCart; onSin: (
     const x: Draft = { p_id: id, p_session: d.session!.id, p_cart: c.cart, p_checks: absent ? {} : v, p_note: note, p_photos: photo ? [photo] : [], p_absent: absent, p_after_hours: late };
     setBusy(true);
     try { await sendInspection(x); void refresh('get_duty_board', 'get_staff_today'); toast('Đã lưu phiếu'); if (bad.length || late) return onSin(late ? 'sai_gio' : KIND_OF[bad[0][0]], id); onClose(); }
-    catch (e) { if (e instanceof AppError && e.code === 'NETWORK') { box.set([...box.get(), x]); toast('Đang mất mạng, phiếu tự gửi khi có mạng'); onClose(); } else showError(e); } finally { setBusy(false); }
+    catch (e) { if (isTransient(e)) { box.add(x); toast('Đang mất mạng, phiếu tự gửi khi có mạng'); onClose(); } else showError(e); } finally { setBusy(false); }
   };
   return (
     <Sheet title={`Xe số ${c.cart}`} onClose={onClose} footer={<div className="flex gap-2"><Button look="plain" onClick={() => void copyText(text, 'Đã chép phiếu')} aria-label="Chép phiếu" title="Chép phiếu để dán nhóm BQL"><Copy size={20} aria-hidden /></Button><Button className="flex-1" disabled={!full || need} busy={busy && 'Đang lưu…'} onClick={() => void save()}>{bad.length || late ? 'Lưu và ghi lỗi' : 'Lưu phiếu'}</Button></div>}>
