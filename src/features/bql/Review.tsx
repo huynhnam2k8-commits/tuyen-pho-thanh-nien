@@ -61,10 +61,10 @@ function Stack({ orders }: { orders: ReviewOrder[] }) {
           <p className="text-sm text-ink-2">Học kỳ này: {r.reminders + r.minor} nhắc nhở, {r.repeat + r.serious} vi phạm, {r.late_reports} báo cáo trễ. Phụ trách: {o.unit.contact_name ?? 'chưa ghi'}, {o.unit.contact_phone ?? 'chưa có số'}</p></Card>
         <Input label="Số tiền thực nhận" inputMode="numeric" className="num" value={got ? vnd(Number(got)) : ''} onChange={(e) => setGot(e.target.value.replace(/\D/g, '').slice(0, 9))} hint={Number(got) > o.amount ? `Dư ${vnd(Number(got) - o.amount)}, tự tạo khoản chờ hoàn` : undefined} />
         <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_1fr_1.4fr] gap-2 border-t border-line bg-card p-3 lg:static lg:grid-cols-4 lg:border-0 lg:bg-transparent lg:p-0">
-          <Button look="plain" className="hidden px-2 text-sm lg:inline-flex" onClick={() => { setSkipped((s) => [...s.filter((x) => x !== o.id), o.id]); }}>Để sau</Button>
+          <div className="hidden lg:contents"><Button look="plain" className="px-2 text-sm" onClick={() => setSkipped((s) => [...s.filter((x) => x !== o.id), o.id])}>Để sau</Button></div>
           <Button look="plain" className="px-2 text-sm" title="Phím K" onClick={() => setAsk('reject')}>Chưa hợp lệ</Button><Button look="plain" className="px-2 text-sm" title="Phím B" onClick={() => setAsk('fix')}>Trả lại</Button><Button className="px-2" title="Phím D" busy={act.busy && 'Đang lưu…'} onClick={() => approve()}>Đã xác nhận</Button>
         </div>
-        <Button look="text" wide small className="lg:hidden" onClick={() => setSkipped((s) => [...s.filter((x) => x !== o.id), o.id])}>Để sau, xem đơn kế</Button>
+        <div className="lg:hidden"><Button look="text" wide small onClick={() => setSkipped((s) => [...s.filter((x) => x !== o.id), o.id])}>Để sau, xem đơn kế</Button></div>
         <p className="hidden text-sm text-ink-2 lg:block">Phím tắt: D xác nhận, B trả lại, K chưa hợp lệ, mũi tên chuyển đơn.</p>
       </div>
       {ask === 'odd' && <OddSheet o={o} got={Number(got)} busy={act.busy} onClose={() => setAsk(null)} onOk={(note) => void act.run(() => call('review_order', { p_order: o.id, p_decision: 'approve', p_version: o.version, p_received: Number(got), p_note: note }), () => setAsk(null))} />}

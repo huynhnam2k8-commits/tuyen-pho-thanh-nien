@@ -5,6 +5,7 @@ import { account } from '../../data/repository';
 import { plain } from '../../domain/text';
 import { Button, Card, Empty, Input, LinkButton, Screen } from '../../ui/kit';
 
+z.config({ jitless: true });   // chính sách nội dung của trang cấm dựng hàm lúc chạy
 const Form = z.object({
   name: z.string().trim().min(3, 'Ghi tên đầy đủ của đơn vị').max(120),
   code: z.string().regex(/^[A-Z0-9]{2,9}$/, 'Dài 2 đến 9 ký tự, chỉ chữ không dấu và số'),

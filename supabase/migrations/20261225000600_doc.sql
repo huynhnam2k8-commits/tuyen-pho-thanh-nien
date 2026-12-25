@@ -4,7 +4,10 @@ create function private.week_json(w public.weeks) returns jsonb language sql vol
   select jsonb_build_object('id', w.id, 'week_no', w.week_no, 'starts_on', w.starts_on, 'saturday', w.saturday, 'open_at', w.open_at, 'close_at', w.close_at, 'review_by', w.review_by,
     'publish_at', coalesce(w.published_at, w.publish_at), 'published', private.is_published(w), 'complaint_until', w.complaint_until, 'extra_open_at', w.extra_open_at, 'extra_lead_hours', w.extra_lead_hours,
     'waitlist_pay_hours', w.waitlist_pay_hours, 'fee', w.fee, 'hold_minutes', w.hold_minutes, 'max_per_session', w.max_per_session, 'max_per_week', w.max_per_week, 'max_slots', w.max_slots_per_order,
-    'waitlist', w.waitlist, 'cancel_hours', w.cancel_hours, 'handover_minutes', w.handover_minutes, 'report_minutes', w.report_minutes, 'skipped', w.skipped) $$;
+    'waitlist', w.waitlist, 'cancel_hours', w.cancel_hours, 'handover_minutes', w.handover_minutes, 'report_minutes', w.report_minutes, 'skipped', w.skipped)
+    -- Hết giờ bán của tuần, và lúc buổi cuối cùng còn nhận đăng ký bổ sung
+    || (select jsonb_build_object('ends_at', coalesce(max(s.ends_at), private.at_vn(w.starts_on + 4, time '17:00')), 'extra_until', max(s.starts_at) filter (where s.locked_reason is null) - make_interval(hours => w.extra_lead_hours))
+          from public.sessions s where s.week_id = w.id and s.date <= w.starts_on + case when w.saturday then 5 else 4 end) $$;
 create function private.contact() returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('name', contact_name, 'phone', contact_phone, 'email', contact_email, 'zalo', contact_zalo) from public.settings $$;
 create function private.items_json(p_booking uuid, p_full boolean) returns jsonb language sql stable security definer set search_path = '' as $$
@@ -288,7 +291,10 @@ end $$;
 create function public.get_reports(p_date date) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 begin
   perform private.need('duty', 'map', 'head');
-  return jsonb_build_object('server_now', private.now(), 'remind_minutes', (select remind_minutes from public.settings), 'return_photo_path', (select return_photo_path from public.settings), 'rows', coalesce((select jsonb_agg(private.booking_json(b.id) - 'items' - 'equipment' || jsonb_build_object('unit', u.name, 'unit_id', u.id,
+  return jsonb_build_object('server_now', private.now(), 'remind_minutes', (select remind_minutes from public.settings), 'return_photo_path', (select return_photo_path from public.settings),
+    'missing', coalesce((select jsonb_agg(jsonb_build_object('date', q.date, 'n', q.n) order by q.date) from (select s.date, count(*) as n from public.bookings b join public.orders o on o.id = b.order_id and o.status = 'approved' join public.sessions s on s.id = b.session_id left join public.session_reports r on r.booking_id = b.id
+        where b.active and s.ends_at <= private.now() and s.ends_at > private.now() - interval '3 days' and r.submitted_at is null group by s.date) q), '[]'),
+    'rows', coalesce((select jsonb_agg(private.booking_json(b.id) - 'items' - 'equipment' || jsonb_build_object('unit', u.name, 'unit_id', u.id,
       'contact_name', case when private.has_role('map') or private.has_role('admin') or private.has_role('head') then u.contact_name end, 'reminder_logged', exists (select 1 from public.violations v where v.booking_id = b.id and v.level = 'reminder')) order by s.starts_at, b.cart_id)
     from public.bookings b join public.orders o on o.id = b.order_id and o.status = 'approved' join public.sessions s on s.id = b.session_id join public.units u on u.id = b.unit_id where s.date = p_date and b.active), '[]'));
 end $$;

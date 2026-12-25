@@ -1,7 +1,7 @@
 import { CalendarDays, MapPin, Sunrise, Sunset, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Load, refresh, useAct, useMe, usePhase, useRpc, useWeekMap } from '../../app/query';
+import { Load, refresh, UNSURE, useAct, useMe, usePhase, useRpc, useWeekMap } from '../../app/query';
 import { now } from '../../data/clock';
 import { call } from '../../data/repository';
 import type { CartPlace, MapSession, WeekMap } from '../../data/types';
@@ -75,7 +75,7 @@ function Picker({ week, loading, phase, tabs }: { week: ReturnType<typeof bookin
     const lost: string[] = [], next: Picks = {};
     for (const [sid, cs] of Object.entries(picks)) {
       const k = m.sessions.findIndex((s) => s.id === sid);
-      const keep = cs.filter((c) => { const r = m.slots.find((x) => x[0] === k && x[1] === c); if (r && !r[4]) { lost.push(slotName(m.sessions[k], c)); return false; } return true; });
+      const keep = cs.filter((c) => { const r = m.slots.find((x) => x[0] === k && x[1] === c); if (r && !r[4] && r[9] !== UNSURE) { lost.push(slotName(m.sessions[k], c)); return false; } return true; });
       if (keep.length) next[sid] = keep;
     }
     if (lost.length) { setPicks(next); toast(`${lost.join('; ')} vừa có đơn vị khác giữ trước.`, { bad: true }); }
@@ -142,8 +142,8 @@ function Picker({ week, loading, phase, tabs }: { week: ReturnType<typeof bookin
       {phase === 'upcoming' && <div className="rounded-btn bg-sun px-4 py-2.5 text-center font-semibold">Mở sau <b className="text-lg font-extrabold"><Countdown to={w!.open_at} /></b><p className="text-sm font-normal">Trang tự mở đúng giờ, bạn không cần tải lại.</p></div>}
       {!map.live && open && <p className="flex items-center gap-2 text-sm text-ink-2"><span className="size-2.5 rounded-full bg-sun" aria-hidden />Đang kết nối lại, sơ đồ cập nhật mỗi 10 giây</p>}
       <Load q={map} rows={1} tall>{(d) => (
-        <>
-          <div role="group" aria-label="Ngày bán" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        <div className="space-y-3 lg:space-y-4">
+          <div role="group" aria-label="Ngày bán" className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
             {days.map((x) => { const n = d.sessions.reduce((a, y, k) => a + (y.date === x && !y.locked ? freeCarts(d, k, carts).length : 0), 0); return <Chip key={x} on={!whole && s?.date === x} className="snap-start text-center" onClick={() => { setWhole(false); go2(x); }}>{dayShort(x)}<span className="block text-note font-normal">{n ? `còn ${n} xe` : 'hết xe'}</span></Chip>; })}
           </div>
           {whole ? <WholeWeek d={d} carts={carts} onOpen={(k) => { setI(k); setWhole(false); }} picks={picks} /> : s && <>
@@ -153,9 +153,9 @@ function Picker({ week, loading, phase, tabs }: { week: ReturnType<typeof bookin
             </div>
             {s.locked && <Note tone="mute">{s.locked}, buổi này không bán.</Note>}
             {!s.closes_at && phase === 'extra' && !s.locked && <Note tone="mute">Buổi này đã hết giờ nhận đăng ký bổ sung.</Note>}
-            <StreetMap stalls={stallsOf(d, i, carts, picks[s.id])} onPick={tap} flipped={me?.flipped} />
+            <StreetMap stalls={stallsOf(d, i, carts, picks[s.id])} onPick={tap} flipped={me?.flipped} compact />
           </>}
-        </>
+        </div>
       )}</Load>
 
       {cart && <Sheet title={`${chosen.length} lượt đang chọn`} onClose={() => setCart(false)} footer={<Button wide busy={act.busy && 'Đang giữ xe…'} disabled={!chosen.length} onClick={() => { setCart(false); void hold(); }}>Giữ xe, {vnd(chosen.length * w!.fee)}</Button>}>

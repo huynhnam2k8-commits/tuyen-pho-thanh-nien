@@ -12,18 +12,18 @@ const NAMES = ['Chọn ngày bán', 'Chọn buổi bán', 'Chọn vị trí gian
 /** Chín chấm trên con đường, chiếc xe đứng ở bước đang làm */
 export function Steps({ at }: { at: number }) {
   return (
-    <div className="px-4 pt-7 pb-2.5" role="img" aria-label={`Bước ${at} trên 9: ${NAMES[at - 1]}`}>
+    <div className="px-4 pt-6 pb-1.5" role="img" aria-label={`Bước ${at} trên 9: ${NAMES[at - 1]}`}>
       <div className="relative mx-auto h-2.5 max-w-xl rounded-full bg-road">
         {NAMES.map((n, i) => <span key={n} className={`absolute top-1/2 size-2.5 -translate-1/2 rounded-full ${i + 1 < at ? 'bg-blue' : i + 1 === at ? 'bg-blue' : 'border-2 border-line bg-card'}`} style={{ left: `${3 + i * 11.75}%` }} />)}
         <span className="absolute bottom-0.5 -translate-x-1/2 transition-[left] duration-250 ease-out" style={{ left: `${3 + (at - 1) * 11.75}%` }}><Cart n={at} state="free" className="h-7" /></span>
       </div>
-      <p className="mt-1.5 text-center text-note text-ink-2">Bước {at}/9: <b className="font-semibold text-ink">{NAMES[at - 1]}</b></p>
+      <p className="mt-1 text-center text-note text-ink-2">Bước {at}/9: <b className="font-semibold text-ink">{NAMES[at - 1]}</b></p>
     </div>
   );
 }
 
 /** Khung chung của màn 2, 3, 4: tải đơn, đồng hồ giữ xe, hết giờ thì đổi sang màn xử lý */
-export function OrderStep({ id, at, title, back, footer, children }: { id: string; at: number; title: string; back: string; footer: (o: Order) => ReactNode; children: (o: Order) => ReactNode }) {
+export function OrderStep({ id, at, title, back, footer, children }: { id: string; at: number | ((o: Order) => number); title: string; back: string; footer: (o: Order) => ReactNode; children: (o: Order) => ReactNode }) {
   const q = useRpc('get_order', { p_order: id }, { refetchInterval: 60_000 });
   const o = q.data;
   if (!o) return <Screen title={title} back={back}>{q.error ? <Failed message={errorText(q.error)} onRetry={() => void q.refetch()} /> : <Skeleton rows={4} />}</Screen>;
@@ -33,7 +33,7 @@ export function OrderStep({ id, at, title, back, footer, children }: { id: strin
   const end = o.fix_until ?? o.hold_expires_at!;
   return (
     <Screen title={title} sub={o.status === 'needs_fix' ? `Bổ sung đơn ${o.code}, hạn ${hmDay(end)}` : undefined} back={back} footer={footer(o)}>
-      <div className="-mx-4 -mt-4 border-b border-line bg-card"><Steps at={at} /></div>
+      <div className="-mx-4 -mt-4 border-b border-line bg-card"><Steps at={typeof at === 'function' ? at(o) : at} /></div>
       <HoldClock order={o} end={end} onEnd={() => void q.refetch()} />
       {children(o)}
     </Screen>

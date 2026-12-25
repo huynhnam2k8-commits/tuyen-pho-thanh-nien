@@ -99,10 +99,20 @@ export function Choice<T extends string>({ label, value, options, onChange, erro
   );
 }
 
+/* ---------- Thanh nút đáy ---------- */
+const feet: HTMLElement[] = [];
+const setFoot = () => document.documentElement.style.setProperty('--foot', `${feet.at(-1)?.offsetHeight ?? 0}px`);
+/** Báo chiều cao thanh nút đáy đang hiện, để thông báo nhỏ nổi lên phía trên, không che nút chính */
+function useFoot(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = ref.current; if (!el) return; feet.push(el); setFoot(); return () => { feet.splice(feet.indexOf(el), 1); setFoot(); }; }, [on]);
+  return ref;
+}
+
 /* ---------- Tấm kéo lên. <dialog> tự giữ focus, đóng bằng Esc và nút Quay lại của Android ---------- */
 export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const drag = useRef(0);
+  const drag = useRef(0), foot = useFoot(!!footer);
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   const pull = (y: number) => { if (ref.current) ref.current.style.transform = y > 0 ? `translateY(${y}px)` : ''; };
   return (
@@ -117,7 +127,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
         <IconButton icon={X} label="Đóng" onClick={onClose} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
-      {footer && <div className="shrink-0 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
+      {footer && <div ref={foot} className="shrink-0 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
     </dialog>
   );
 }
@@ -138,7 +148,7 @@ export function Toasts() {
   // popover để nổi trên cả <dialog> đang mở
   useEffect(() => { const el = ref.current; if (!el?.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); if (list.length) el.showPopover(); }, [list]);
   return (
-    <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(84px+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4">
+    <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(66px+var(--foot,0px)+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4">
       {list.map((t) => (
         <div key={t.id} className={`flex items-center gap-2 rounded-btn py-1.5 pr-1.5 pl-4 text-sm font-semibold ${t.bad ? 'bg-bad text-bad-ink outline-2 outline-red' : 'bg-ink text-white'}`}>
           <span className="min-w-0 flex-1 py-1.5">{t.text}</span>
@@ -170,7 +180,7 @@ export const Failed = ({ message, onRetry }: { message: string; onRetry?: () => 
 /* ---------- Khung màn hình ---------- */
 export function Screen({ title, sub, back, right, footer, head, children, wide }: { title?: ReactNode; sub?: ReactNode; back?: string | true; right?: ReactNode; footer?: ReactNode; head?: ReactNode; children: ReactNode; wide?: boolean }) {
   const go = useNavigate();
-  const width = wide ? 'max-w-[1400px]' : 'max-w-[1120px]';
+  const width = wide ? 'max-w-[1400px]' : 'max-w-[1120px]', foot = useFoot(!!footer);
   return (
     <div className="flex h-full min-h-0 flex-col">
       {head ?? (
@@ -183,7 +193,7 @@ export function Screen({ title, sub, back, right, footer, head, children, wide }
         </header>
       )}
       <main id="main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className={`mx-auto space-y-4 p-4 pb-6 ${width}`}>{children}</div></main>
-      {footer && <div className="shrink-0 border-t border-line bg-card"><div className={`mx-auto px-4 py-2.5 ${width}`}>{footer}</div></div>}
+      {footer && <div ref={foot} className="shrink-0 border-t border-line bg-card"><div className={`mx-auto px-4 py-2.5 ${width}`}>{footer}</div></div>}
     </div>
   );
 }

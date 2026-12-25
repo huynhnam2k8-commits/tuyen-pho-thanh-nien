@@ -103,7 +103,7 @@ export function PhotoField({ slot, label, hint, camera, big }: { slot: PhotoSlot
         {slot.photo && slot.state !== 'failed' ? <img src={slot.photo.url} alt={label} className={`w-full object-contain ${big ? 'max-h-80' : 'max-h-48'}`} /> : <><Camera size={30} aria-hidden className="text-blue" /><span className="px-3 font-semibold">{label}</span>{hint && <span className="px-4 text-note text-ink-2">{hint}</span>}</>}
         {busy && <span className="absolute inset-x-3 bottom-3 rounded-full bg-card p-1 outline-1 outline-line"><span className="block h-2.5 rounded-full bg-blue transition-transform" style={{ transformOrigin: 'left', transform: `scaleX(${slot.state === 'working' ? 0.05 : Math.max(0.05, slot.percent / 100)})` }} /><span className="sr-only" role="status">Đang tải ảnh {slot.percent}%</span></span>}
       </label>
-      {slot.state === 'ready' && <p className="mt-1.5 text-center text-note text-ink-2">{label}: đã tải lên. Bấm vào ảnh để thay.</p>}
+      {slot.state === 'ready' && <p className="mt-1.5 text-center text-note text-ink-2">Đã tải lên. Bấm vào ảnh để thay.</p>}
       {slot.state === 'failed' && <div role="alert" className="mt-2 flex items-center gap-2 rounded-btn bg-bad px-3 py-2 text-sm text-bad-ink"><CircleAlert size={18} aria-hidden className="shrink-0" /><span className="flex-1">{errorText(slot.error)}</span><Button small look="plain" onClick={slot.retry}>Thử lại</Button></div>}
     </div>
   );

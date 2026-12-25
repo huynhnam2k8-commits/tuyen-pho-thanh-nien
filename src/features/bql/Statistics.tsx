@@ -24,7 +24,7 @@ export function Statistics() {
   return (
     <Screen wide title="Thống kê" sub={`${dm(r.from)} đến ${dm(r.to)}`} right={<Button small icon={Download} onClick={() => setFiles(true)}>Xuất dữ liệu</Button>}>
       <div className="flex flex-wrap items-end gap-2">{ranges.map(([key, name, from, to]) => <Chip key={key} on={r.key === key} onClick={() => setR({ key, from, to })}>{name}</Chip>)}
-        <div className="flex items-end gap-2"><Input label="Từ ngày" type="date" value={r.from} max={r.to} onChange={(e) => e.target.value && setR({ ...r, key: '', from: e.target.value })} /><Input label="Đến ngày" type="date" value={r.to} min={r.from} onChange={(e) => e.target.value && setR({ ...r, key: '', to: e.target.value })} /></div></div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto"><Input label="Từ ngày" type="date" value={r.from} max={r.to} onChange={(e) => e.target.value && setR({ ...r, key: '', from: e.target.value })} /><Input label="Đến ngày" type="date" value={r.to} min={r.from} onChange={(e) => e.target.value && setR({ ...r, key: '', to: e.target.value })} /></div></div>
       <Load q={q} rows={5}>{(d) => <Body d={d} admin={can('admin')} />}</Load>
       {files && <Files onClose={() => setFiles(false)} />}
     </Screen>

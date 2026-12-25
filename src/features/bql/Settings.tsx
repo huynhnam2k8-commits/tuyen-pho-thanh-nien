@@ -126,7 +126,7 @@ function DocSheet({ kind, name, onClose }: { kind: DocKind; name: string; onClos
       <div className="space-y-4"><Choice label="Tình trạng" value={f.status} options={[['draft', 'Bản nháp, chưa ký'], ['signed', 'Đã ký']]} onChange={(status) => setF({ ...f, status })} />
         {f.status === 'signed' && <><Input label="Số hiệu" value={f.no} maxLength={60} onChange={(e) => setF({ ...f, no: e.target.value })} /><div className="grid grid-cols-2 gap-3"><Input label="Ngày ký" type="date" value={f.on} onChange={(e) => setF({ ...f, on: e.target.value })} /><Input label="Có hiệu lực từ" type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>{kind === 'noi_quy' && <Tick checked={f.accept} onChange={(e) => setF({ ...f, accept: e.target.checked })}>Đơn vị phải tick đồng ý khi gửi đơn lần đầu với bản này</Tick>}</>}
         <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-btn border-2 border-dashed border-blue font-semibold focus-within:outline-3 focus-within:outline-blue"><FileUp size={20} aria-hidden /><input type="file" accept=".md,.txt,text/plain,text/markdown" className="sr-only" onChange={(e) => { void e.target.files?.[0]?.text().then(setBody); e.target.value = ''; }} />Lấy từ tệp .md hoặc .txt</label>
-        <Area label="Nội dung" rows={16} value={text} onChange={(e) => setBody(e.target.value)} hint="## là tiêu đề điều, - là gạch đầu dòng, **chữ đậm**" /></div>
+        <Area label="Nội dung" rows={16} value={text} onChange={(e) => setBody(e.target.value)} hint="**Điều 1. …** một mình một dòng là tiêu đề, dấu - là gạch đầu dòng, **chữ đậm**" /></div>
     </Sheet>
   );
 }

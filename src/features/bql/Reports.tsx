@@ -5,7 +5,7 @@ import { now } from '../../data/clock';
 import { call } from '../../data/repository';
 import type { ReportRow } from '../../data/types';
 import { addDays, dayLong, dm, dow, hm, isoDay, partName, partWord } from '../../domain/time';
-import { Area, Badge, Button, Card, copyText, Countdown, Empty, H2, IconButton, Note, Screen, Sheet } from '../../ui/kit';
+import { Area, Badge, Button, Card, Chip, copyText, Countdown, Empty, H2, IconButton, Note, Screen, Sheet } from '../../ui/kit';
 import { PhotoView } from '../chung/chung';
 import { useCan } from './Shell';
 
@@ -14,6 +14,7 @@ export function Reports() {
   return (
     <Screen wide title="Báo cáo cuối buổi">
       <div className="flex items-center justify-between"><IconButton icon={ChevronLeft} label="Ngày trước" onClick={() => setDay(addDays(day, -1))} /><b className="font-semibold">{dayLong(day)}</b><IconButton icon={ChevronRight} label="Ngày sau" onClick={() => setDay(addDays(day, 1))} /></div>
+      {!!q.data?.missing.length && <div><p className="mb-1.5 text-sm font-semibold">Ngày còn gian hàng chưa nộp</p><div className="flex flex-wrap gap-2">{q.data.missing.map((m) => <Chip key={m.date} on={m.date === day} onClick={() => setDay(m.date)}>{dow(m.date)} {dm(m.date)}, thiếu {m.n}</Chip>)}</div></div>}
       <Load q={q}>{(d) => { const parts = (['S', 'C'] as const).filter((p) => d.rows.some((r) => r.part === p)); return parts.length ? <>{parts.map((p) => { const rows = d.rows.filter((r) => r.part === p), miss = rows.filter((r) => !r.report?.submitted_at), over = Date.parse(rows[0].ends_at) <= now(); return (
         <section key={p}><H2 right={over && miss.length > 0 && <Button small look="text" onClick={() => void copyText(`Dạ ${partWord(p)} ${dow(day)} ${dm(day)} còn các đơn vị chưa gửi báo cáo cuối buổi: ${miss.map((r) => r.unit).join(', ')}. Các đơn vị chụp ảnh mặt bằng đã dọn sạch và ảnh xe đã trả rồi gửi trên web trước ${hm(rows[0].report_until)} giúp em ạ!`, 'Đã chép tin nhắc')}>Chép tin nhắc cả nhóm</Button>}>{partName(p)}, {rows.length - miss.length}/{rows.length} đã nộp</H2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rows.map((r) => <Row key={r.id} r={r} wait={d.remind_minutes} sample={d.return_photo_path} />)}</div></section>); })}</> : <Empty title="Ngày này không có gian hàng" />; }}</Load>

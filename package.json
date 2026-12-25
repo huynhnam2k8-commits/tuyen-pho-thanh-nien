@@ -6,6 +6,16 @@
   "engines": {
     "node": ">=22"
   },
+  "scripts": {
+    "dev": "vite",
+    "demo": "vite --mode demo",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build && node scripts/kiem-dung-luong.mjs",
+    "build:demo": "vite build --mode demo",
+    "test:e2e": "playwright test",
+    "test:load": "node tests/load/giu-xe.ts"
+  },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
     "@tanstack/react-query": "5.108.9",

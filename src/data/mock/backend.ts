@@ -6,21 +6,29 @@ import seed from '../../../supabase/seed.sql?raw';
 import { type Admin, Fail, handle } from '../../../supabase/functions/unit-account/core.ts';
 import type { Backend, SlotMsg } from '../backend';
 import { AppError } from '../errors';
+import { demoSession } from '../repository';
 import { callSql, SIGS_SQL, type Sig } from './rpc-sql';
 
 const migrations = import.meta.glob<string>('../../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true });
 const docs = import.meta.glob<string>('../../../private/*.md', { query: '?raw', import: 'default', eager: true });
 
-export interface DemoControls { setClock(iso: string | null): Promise<void>; become(email: string | null): void }
+export interface DemoControls { setClock(iso: string, approveFirst: boolean): Promise<void>; become(email: string | null): Promise<void> }
 export let demo: DemoControls | undefined;
 
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 interface User { id: string; email: string; aal: 'aal1' | 'aal2'; amr: { method: string; timestamp: number }[] }
 
+/** Ảnh của dữ liệu mẫu: hình vẽ ghi rõ chữ MẪU, không phải biên lai hay ảnh thật */
+const sample = (kind: string) => {
+  const [bg, lines] = ({ 'bien-lai': ['#F1F8FF', ['BIÊN LAI MẪU', 'không phải giao dịch thật', 'Số tiền: xem trong đơn']], sach: ['#DDF3E4', ['ẢNH MẪU', 'mặt bằng đã dọn sạch']], xe: ['#FFF3C4', ['ẢNH MẪU', 'xe đã trả về kho']] } as Record<string, [string, string[]]>)[kind];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960"><rect width="720" height="960" fill="${bg}"/><rect x="60" y="60" width="600" height="840" rx="24" fill="#fff" stroke="#14213D" stroke-width="4"/>${lines.map((t, i) => `<text x="360" y="${400 + i * 80}" font-family="system-ui,sans-serif" font-size="${i ? 34 : 60}" font-weight="${i ? 400 : 800}" text-anchor="middle" fill="#14213D">${t}</text>`).join('')}</svg>`;
+};
+
 export async function createMockBackend(): Promise<Backend> {
   const db = await PGlite.create();
   await db.exec(stubs);
   for (const f of Object.keys(migrations).sort()) await db.exec(migrations[f]);
+  await db.exec(`set tptn.seed_password = 'xemthu-2026';`);
   await db.exec(seed);
   for (const [f, body] of Object.entries(docs)) {
     const kind = f.match(/(noi_quy|quy_trinh_dang_ky|quy_trinh_gian_hang)\.md$/)?.[1];
@@ -29,14 +37,12 @@ export async function createMockBackend(): Promise<Backend> {
   const sigs = new Map((await db.query<Sig>(SIGS_SQL)).rows.map((s) => [s.fn, s]));
 
   let user: User | null = null;
-  const remember = (u: User | null) => { user = u; try { if (u) sessionStorage.setItem('tptn-demo-user', u.email); else sessionStorage.removeItem('tptn-demo-user'); } catch { /* khung xem thử có thể chặn bộ nhớ */ } };
+  const remember = (u: User | null) => { user = u; demoSession.on = !!u; };
   const stamp = () => Math.floor(Date.now() / 1000);
   const load = async (email: string, aal: User['aal']) => {
     const id = (await db.query<{ id: string }>('select id from auth.users where email = $1', [email])).rows[0]?.id;
     return id ? { id, email, aal, amr: [{ method: 'password', timestamp: stamp() }, { method: 'totp', timestamp: stamp() }] } : null;
   };
-  const back = (() => { try { return sessionStorage.getItem('tptn-demo-user'); } catch { return null; } })();
-  if (back) remember(await load(back, 'aal2'));
 
   const as = <T>(role: string, claims: object, run: (q: (sql: string, args?: unknown[]) => Promise<any[]>) => Promise<T>) => db.transaction(async (tx) => {
     await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims)]);
@@ -61,8 +67,12 @@ export async function createMockBackend(): Promise<Backend> {
     setEmail: async (id, email) => void (await db.query('update auth.users set email = $2 where id = $1', [id, email])),
   };
   demo = {
-    setClock: async (iso) => { await db.query('select private.set_clock($1)', [iso]); await db.query('select private.tick()'); },
-    become: (email) => { if (email) void load(email, 'aal2').then(remember); else remember(null); },
+    setClock: async (iso, approveFirst) => {
+      // Muốn xem buổi bán thì các đơn mẫu phải được duyệt trước, như BQL làm tối thứ Sáu
+      if (approveFirst) { await db.exec(`select mau.ok(id, '2026-12-25 20:00+07') from public.orders where status = 'submitted' and week_id = mau.w(79); select set_config('request.jwt.claims', '', false);`); }
+      await db.query('select private.set_clock($1)', [iso]); await db.query('select private.tick()');
+    },
+    become: async (email) => remember(email ? await load(email, 'aal2') : null),
   };
   setInterval(() => void db.query('select private.tick()').catch(() => {}), 60_000);
 
@@ -92,6 +102,8 @@ export async function createMockBackend(): Promise<Backend> {
     },
     photoUrl: async (bucket, path) => {
       const [r] = await as(...mine(), (q) => q('select body from storage.objects where bucket_id = $1 and name = $2', [bucket, path]));
+      const kind = path.match(/mau-(bien-lai|sach|xe)(_nho)?\.webp$/)?.[1];
+      if (!r?.body && kind) return URL.createObjectURL(new Blob([sample(kind)], { type: 'image/svg+xml' }));
       if (!r?.body) throw new AppError('NOT_ALLOWED');
       return URL.createObjectURL(new Blob([r.body as BlobPart]));
     },

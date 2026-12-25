@@ -57,7 +57,7 @@ export function usePhase(w: Week | undefined): Phase | undefined {
   const phase = w && weekPhase(w, now());
   useEffect(() => {
     if (!w) return;
-    const next = [w.open_at, w.close_at, w.publish_at, w.extra_open_at].map((x) => Date.parse(x) - now()).filter((x) => x > 0).sort((a, b) => a - b)[0];
+    const next = [w.open_at, w.close_at, w.publish_at, w.extra_open_at, w.extra_until ?? w.ends_at, w.ends_at].map((x) => Date.parse(x) - now()).filter((x) => x > 0).sort((a, b) => a - b)[0];
     if (!next || next > 864e5) return;
     const t = setTimeout(() => { tick((n) => n + 1); setTimeout(() => void refresh('get_week_map', 'get_weeks', 'get_home'), Math.random() * 800); }, next + 30);
     return () => clearTimeout(t);
@@ -65,6 +65,8 @@ export function usePhase(w: Week | undefined): Phase | undefined {
   return phase;
 }
 
+/** Dòng vẽ tạm từ gói tin tức thời: gói tin không nói xe của ai, có thể chính là xe mình vừa giữ */
+export const UNSURE = 'chua-ro';
 /** Sơ đồ tuần, cập nhật tức thời. Mất kết nối tức thời thì hỏi lại mỗi 10 giây. */
 export function useWeekMap(weekId: string | undefined) {
   const [live, setLive] = useState(true);
@@ -82,7 +84,7 @@ export function useWeekMap(weekId: string | undefined) {
         const old = d.slots.find((r) => r[0] === i && r[1] === m.cart_id);
         if (i < 0 || (old && old[4])) return d;                       // xe của tôi thì chờ bản đầy đủ
         const rest = d.slots.filter((r) => r !== old);
-        return { ...d, slots: m.state === 'f' ? rest : [...rest, [i, m.cart_id, m.state, old?.[3] ?? null, 0, null, null, null, null, null]] };
+        return { ...d, slots: m.state === 'f' ? rest : [...rest, [i, m.cart_id, m.state, old?.[3] ?? null, 0, null, null, null, null, UNSURE]] };
       });
       if (m.state !== 'f' || (last.current && m.version > last.current + 1)) resync(600);   // lấy tên đơn vị, và bù gói tin bị hụt
       last.current = m.version;

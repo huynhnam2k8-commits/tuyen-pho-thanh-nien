@@ -6,7 +6,7 @@ export type OrderStatus = 'draft' | 'submitted' | 'needs_fix' | 'awaiting_paymen
 export interface Week {
   id: string; week_no: number; starts_on: string; saturday: boolean; open_at: string; close_at: string; review_by: string; publish_at: string; published: boolean;
   complaint_until: string; extra_open_at: string; extra_lead_hours: number; waitlist_pay_hours: number; fee: number; hold_minutes: number; max_per_session: number; max_per_week: number | null;
-  max_slots: number; waitlist: boolean; cancel_hours: number; handover_minutes: number; report_minutes: number; skipped: boolean;
+  max_slots: number; waitlist: boolean; cancel_hours: number; handover_minutes: number; report_minutes: number; skipped: boolean; ends_at: string; extra_until: string | null;
 }
 export interface Contact { name: string | null; phone: string | null; email: string | null; zalo: string | null }
 export interface CartPlace { id: number; side: 'A' | 'B'; pos: number; active: boolean }
@@ -113,7 +113,7 @@ export interface RpcResult {
   claim_paid_expired: { order_id: string; status: OrderStatus }; join_waitlist: { wish_id: string; ahead: number }; create_request: string; file_complaint: string;
   get_buyer_link: { token: string; school_form_url: string | null }; rotate_buyer_link: string; list_session_buyers: { server_now: string; open: boolean; confirmed: number; pending: number; rows: BuyerRow[] }; confirm_buyer: string; add_buyer_manual: string; submit_report: { late: boolean };
   get_staff_today: StaffToday; get_review_queue: { server_now: string; orders: ReviewOrder[] }; review_order: { status: OrderStatus; version: number }; get_waitlist: { order: 'first_come' | 'balanced'; wishes: { id: string; unit_id: string; unit: string; session_id: string; preferred: number[]; flexible: boolean; seq: number; at: string }[] };
-  get_changes: Change[]; get_requests: Req[]; resolve_request: string; get_refunds: { left: number; rows: Refund[] }; get_reports: { server_now: string; remind_minutes: number; return_photo_path: string | null; rows: ReportRow[] }; get_duty_board: DutyBoard;
+  get_changes: Change[]; get_requests: Req[]; resolve_request: string; get_refunds: { left: number; rows: Refund[] }; get_reports: { server_now: string; remind_minutes: number; return_photo_path: string | null; missing: { date: string; n: number }[]; rows: ReportRow[] }; get_duty_board: DutyBoard;
   get_violations: { kinds: ViolationKind[]; max_ban_rounds: number; rows: Violation[]; bans: { id: string; unit: string; unit_id: string; from: number; to: number | null; reason: string }[]; units: { id: string; name: string }[] };
   suggest_level: { record: UnitRecord; level: Violation['level'] }; get_shift_table: ShiftTable; suggest_shifts: number; get_carts: CartsAdmin; update_damage: AffectedSlot[]; get_buyer_overview: BuyerOverview; list_buyers: BuyerRow[]; find_buyer: BuyerRow[]; void_buyers: number;
   export_buyers: { student_code: string; full_name: string; class_name: string; luot: number; so_don_vi: number; khac_ten: boolean }[]; get_units: UnitRow[]; get_staff: StaffRow[]; get_stats: Stats; get_audit: AuditRow[]; get_settings: SettingsPage; get_acceptances: { unit: string; at: string }[];

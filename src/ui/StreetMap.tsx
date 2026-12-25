@@ -52,7 +52,7 @@ export function StreetMap({ stalls, onPick, flipped, compact }: { stalls: Stall[
             style={{ '--p': flipped ? 4 - s.pos : s.pos, ...(off && { backgroundImage: 'repeating-linear-gradient(-45deg, var(--mute) 0 6px, transparent 6px 14px)' }) } as React.CSSProperties}
             className={`stall relative flex min-w-0 flex-col items-center rounded-2xl px-1 text-center transition-transform duration-150 ease-out active:scale-[0.97] ${compact ? 'py-1' : 'py-1.5'} ${s.selected || s.mine ? 'outline-4 -outline-offset-4 outline-blue' : ''}`}
           >
-            <Cart n={s.cart} state={s.state} alert={s.alert} className={compact ? 'h-12' : 'h-[66px] lg:h-24'} />
+            <Cart n={s.cart} state={s.state} alert={s.alert} className={compact ? 'h-[52px] lg:h-20' : 'h-[66px] lg:h-24'} />
             <span className="line-clamp-2 max-w-full text-note leading-[1.25] font-semibold text-ink [overflow-wrap:anywhere]">{s.selected ? 'Đang chọn' : s.title}</span>
             <span className="num max-w-full truncate text-note leading-[1.3] text-ink-2">{s.mine && !s.selected ? <><b className="font-semibold text-blue-deep">Của bạn</b>{s.note ? ' · ' : ''}</> : null}{s.note}</span>
           </button>

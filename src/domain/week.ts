@@ -9,9 +9,8 @@ export function weekPhase(w: Week, now: number): Phase {
   if (now < t(w.open_at)) return 'upcoming';
   if (now < t(w.close_at)) return 'open';
   if (now < t(w.publish_at)) return 'review';
-  const end = Date.parse(w.starts_on + 'T17:00:00+07:00') + (w.saturday ? 5 : 4) * 864e5;
-  if (now >= end) return 'done';
-  return now >= t(w.extra_open_at) ? 'extra' : 'published';
+  if (now >= t(w.ends_at)) return 'done';
+  return now >= t(w.extra_open_at) && !!w.extra_until && now < t(w.extra_until) ? 'extra' : 'published';
 }
 /** Tuần đang nhận đăng ký, không có thì tuần sắp mở gần nhất */
 export const bookingWeek = (ws: Week[], now: number) => ws.find((w) => weekPhase(w, now) === 'open') ?? ws.filter((w) => weekPhase(w, now) === 'upcoming').sort((a, b) => a.week_no - b.week_no)[0];

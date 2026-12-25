@@ -23,7 +23,7 @@ function Item({ r }: { r: Req }) {
   const can = useCan(), act = useAct(), [text, setText] = useState(''), [act2, setAct2] = useState<'yes' | 'no' | null>(null);
   const live = ['open', 'waiting_unit'].includes(r.status), edit = can('map');
   return (
-    <Card className="space-y-2.5 p-3.5">
+    <Card className="min-w-0 space-y-2.5 p-3.5">
       <div className="flex flex-wrap items-center gap-2"><b className="flex-1 font-semibold">{KIND[r.kind]}{r.kind === 'tip' && r.want_cart ? ` về xe số ${r.want_cart}` : ''}</b><Badge tone={REQ_STATUS[r.status][1]}>{REQ_STATUS[r.status][0]}</Badge></div>
       {r.unit && <p className="text-sm"><b className="font-semibold">{r.unit.name}</b>, {r.unit.contact_name ?? 'chưa ghi người phụ trách'} {r.unit.contact_phone}</p>}
       <p className="num text-sm text-ink-2">{[r.order_code && `Đơn ${r.order_code}`, r.slot, hmDay(r.at)].filter(Boolean).join(', ')}</p>

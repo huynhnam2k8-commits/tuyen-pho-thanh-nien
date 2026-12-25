@@ -1,6 +1,6 @@
 import { ArrowRight, Lock, LockOpen, Megaphone, Plus, Shuffle, Sunrise, Sunset, Wand2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
-import { Load, refresh, showError, useAct, useMe, useRpc, useWeekMap } from '../../app/query';
+import { Load, refresh, showError, UNSURE, useAct, useMe, useRpc, useWeekMap } from '../../app/query';
 import { now } from '../../data/clock';
 import { AppError } from '../../data/errors';
 import { call } from '../../data/repository';
@@ -130,7 +130,7 @@ function Waitlist({ d, carts }: { d: WeekMap; carts: CartPlace[] }) {
     d.sessions.forEach((s, i) => carts.forEach((c) => { if (!freeCarts(d, i, carts).includes(c.id)) blocked.add(`${s.id}|${c.id}`); }));
     const future = d.sessions.filter((s) => Date.parse(s.starts_at) > now()).map((s) => s.id);
     setPlan(proposeAssignment({
-      sessions: future, carts: carts.map((c) => c.id), blocked, lockedSessions: new Set(d.sessions.filter((s) => s.locked).map((s) => s.id)), existing: d.slots.filter((r) => r[9]).map((r) => ({ unitId: r[9]!, sessionId: d.sessions[r[0]].id })),
+      sessions: future, carts: carts.map((c) => c.id), blocked, lockedSessions: new Set(d.sessions.filter((s) => s.locked).map((s) => s.id)), existing: d.slots.filter((r) => r[9] && r[9] !== UNSURE).map((r) => ({ unitId: r[9]!, sessionId: d.sessions[r[0]].id })),
       wishes: q.data!.wishes.map((w) => ({ id: w.id, unitId: w.unit_id, sessionId: w.session_id, preferredCarts: w.preferred, flexible: w.flexible, seq: w.seq })), maxPerSession: d.week.max_per_session, maxPerWeek: d.week.max_per_week, order: q.data!.order,
     }));
   };

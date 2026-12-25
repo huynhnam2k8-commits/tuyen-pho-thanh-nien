@@ -15,8 +15,10 @@ let loaded: Promise<Backend> | undefined;
 export const backend = (): Promise<Backend> =>
   (loaded ??= DEMO ? import('./mock/backend').then((m) => m.createMockBackend()) : import('./supabase/backend').then((m) => m.createSupabaseBackend(URL_!, KEY!)));
 
+/** Bản xem thử dựng lại dữ liệu mỗi lần mở trang nên phiên chỉ nằm trong bộ nhớ */
+export const demoSession = { on: false };
 /** Có phiên đăng nhập trên máy không, để khách khỏi tải phần đăng nhập */
-export const hasSession = () => { try { return DEMO ? !!sessionStorage.getItem('tptn-demo-user') : !!localStorage.getItem('tptn-auth'); } catch { return false; } };
+export const hasSession = () => { if (DEMO) return demoSession.on; try { return !!localStorage.getItem('tptn-auth'); } catch { return false; } };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms + Math.random() * ms * 0.4));
 

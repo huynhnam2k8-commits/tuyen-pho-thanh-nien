@@ -85,6 +85,7 @@ begin
     insert into public.units (name, name_key, code, contact_name, contact_phone) values (r.name, private.name_key(r.name), r.code, r.who, '0900 000 0' || lpad((random() * 89 + 10)::int::text, 2, '0')) returning id into v;
     perform public.svc_link_user(mau.user(lower(r.code) || '@don-vi.huynhnam2k8-commits.github.io'), 'unit', v, null, lower(r.code) || '@don-vi.huynhnam2k8-commits.github.io');
   end loop;
+  insert into public.activation_tokens (user_id, token_hash, expires_at, used_at, created_at) select user_id, encode(sha256(convert_to(user_id::text, 'UTF8')), 'hex'), private.now() + interval '48 hours', private.now(), private.now() from public.profiles where unit_id <> mau.u('VAMNANG');
   insert into public.units (name, name_key, code, contact_name, contact_phone, created_at) values ('CHSV Sông Hậu - Bến Đò', private.name_key('CHSV Sông Hậu - Bến Đò'), 'SHBD', 'Trần Mẫu Oanh', '0900 000 099', '2026-12-24 09:00+07');
   for r in select * from (values ('thuphi@mau.vn', 'Thu phí', array['fee']), ('sodo@mau.vn', 'Sơ đồ', array['map']), ('truc@mau.vn', 'Trực', array['duty']), ('truong@mau.vn', 'Trưởng BQL', array['head', 'map']), ('quantri@mau.vn', 'Quản trị', array['admin'])) x(email, name, roles) loop
     v := mau.user(r.email);

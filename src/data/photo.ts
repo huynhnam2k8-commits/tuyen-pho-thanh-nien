@@ -40,7 +40,7 @@ const idb = <T,>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBReques
 export interface PhotoSlot { state: 'empty' | 'working' | 'uploading' | 'ready' | 'failed'; percent: number; photo: Photo | null; error: unknown; pick(f: File | undefined): void; retry(): void; clear(): void }
 
 /** Một ô ảnh: chọn, nén, giữ trên máy, tải lên có tiến trình, tự thử lại. folder: '{đơn vị}/{đơn}' */
-export function usePhotoSlot(opt: { key: string; bucket: Bucket; folder: string; maxSide?: number; onReady?: (p: Photo) => void }): PhotoSlot {
+export function usePhotoSlot(opt: { key: string; bucket: Bucket; folder: string; maxSide?: number; /** Trả Promise thì ảnh còn giữ trên máy tới khi xong, lỗi thì bấm Thử lại được */ onReady?: (p: Photo) => unknown }): PhotoSlot {
   const [s, set] = useState<Pick<PhotoSlot, 'state' | 'percent' | 'photo' | 'error'>>({ state: 'empty', percent: 0, photo: null, error: null });
   const ready = useRef(opt.onReady);
   ready.current = opt.onReady;
@@ -55,10 +55,10 @@ export function usePhotoSlot(opt: { key: string; bucket: Bucket; folder: string;
       const b = await backend();
       await retrying(() => b.upload(opt.bucket, x.path, x.big, (percent) => set((o) => ({ ...o, percent }))));
       await retrying(() => b.upload(opt.bucket, thumbOf(x.path), x.small)).catch(() => {});   // thiếu ảnh nhỏ thì dùng ảnh lớn
-      await idb('readwrite', (st) => st.delete(opt.key));
       const photo = { path: x.path, sha256: x.sha256, url };
+      await ready.current?.(photo);
+      await idb('readwrite', (st) => st.delete(opt.key));
       set({ state: 'ready', percent: 100, photo, error: null });
-      ready.current?.(photo);
     } catch (error) { set((o) => ({ ...o, state: 'failed', error: error instanceof AppError && error.code === 'NETWORK' ? new AppError('UPLOAD_FAILED') : error })); }
   };
   useEffect(() => { void idb<Saved>('readonly', (st) => st.get(opt.key)).then((x) => { if (x && !saved.current) { saved.current = x; void send(); } }); }, [opt.key]);

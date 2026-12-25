@@ -1,4 +1,4 @@
-import { Copy, Download, Share2 } from 'lucide-react';
+import { Download, Share2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { showError, useMe } from '../../app/query';
@@ -41,18 +41,19 @@ function Body({ o }: { o: Order }) {
   const { data: me } = useMe();
   const text = useQr(o), slots = o.bookings.filter((b) => b.active);
   return (
-    <div className="lg:grid lg:grid-cols-2 lg:gap-6">
-      <Card className="flex flex-col items-center gap-1.5 p-4 text-center">
-        <p className="num text-sm text-ink-2">{slots.length} lượt × {vnd(o.fee)} = {vnd(o.amount)}</p>
-        {text ? <Qr text={text} label={`Mã VietQR ${vnd(o.amount)}, nội dung ${o.transfer_text}`} className="size-60" />
-          : <div className="grid size-60 place-items-center rounded-card border-2 border-dashed border-line bg-mute p-4 font-semibold text-mute-ink">{me?.test ? 'Mã mẫu, không chuyển tiền được' : 'BQL đang cập nhật tài khoản nhận phí'}</div>}
-        <p className="num text-hero font-extrabold">{vnd(o.amount)}</p>
-        <p className="text-note text-ink-2">Nội dung</p>
-        <div className="flex max-w-full items-center gap-2"><b className="num min-w-0 text-base font-semibold [overflow-wrap:anywhere]">{o.transfer_text}</b><Button small look="plain" icon={Copy} onClick={() => void copyText(o.transfer_text, 'Đã chép nội dung')}>Chép</Button></div>
-        {o.pay_to && <p className="mt-1 text-sm">Người nhận: <b>{o.pay_to.name}</b></p>}
+    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <Card className="p-3.5">
+        <div className="flex flex-col items-center text-center">
+          <p className="num text-sm text-ink-2">{slots.length} lượt × {vnd(o.fee)} = {vnd(o.amount)}</p>
+          {text ? <Qr text={text} label={`Mã VietQR ${vnd(o.amount)}, nội dung ${o.transfer_text}`} className="size-52 lg:size-64" />
+            : <div className="grid size-48 place-items-center rounded-card border-2 border-dashed border-line bg-mute p-4 font-semibold text-mute-ink">{me?.test ? 'Mã mẫu, không chuyển tiền được' : 'BQL đang cập nhật tài khoản nhận phí'}</div>}
+          <p className="num text-hero leading-tight font-extrabold">{vnd(o.amount)}</p>
+          {o.pay_to && <p className="text-sm">Người nhận: <b>{o.pay_to.name}</b></p>}
+        </div>
+        <div className="mt-1 flex items-center gap-2"><div className="min-w-0 flex-1"><p className="text-note text-ink-2">Nội dung</p><b className="num text-[15px] font-semibold [overflow-wrap:anywhere]">{o.transfer_text}</b></div><Button small look="plain" className="px-3" onClick={() => void copyText(o.transfer_text, 'Đã chép nội dung')}>Chép</Button></div>
+        <div className="mt-3 border-t border-line pt-2.5"><h2 className="text-sm font-semibold">Bạn đang đặt</h2><ul className="mt-1 space-y-1.5 text-sm">{slots.map((b) => <li key={b.id} className={`rounded-xl px-3 py-1.5 ${b.part === 'S' ? 'bg-morning' : 'bg-afternoon'}`}><b className="font-semibold">Xe số {b.cart}</b>, {placeName(b.pos)}<br /><span className="num">{partName(b.part)}, {hm(b.starts_at)} đến {hm(b.ends_at)}, {dayLong(b.date)}</span></li>)}</ul><p className="mt-1.5 text-sm">Đơn vị: <b className="font-semibold">{o.unit.name}</b></p></div>
       </Card>
-      <div className="mt-4 space-y-4 lg:mt-0">
-        <Card className="p-3"><h2 className="mb-1 font-semibold">Bạn đang đặt</h2><ul className="space-y-2 text-sm">{slots.map((b) => <li key={b.id} className={`rounded-xl px-3 py-2 ${b.part === 'S' ? 'bg-morning' : 'bg-afternoon'}`}><b className="font-semibold">Xe số {b.cart}</b>, {placeName(b.pos)}<br /><span className="num">{partName(b.part)}, {hm(b.starts_at)} đến {hm(b.ends_at)}<br />{dayLong(b.date)}</span></li>)}</ul><p className="mt-2 text-sm">Đơn vị: <b className="font-semibold">{o.unit.name}</b></p></Card>
+      <div className="space-y-4">
         {o.pay_to && <Note>Tên hiện trong app ngân hàng phải trùng tên người nhận ở trên. Khác thì đừng chuyển, báo BQL.</Note>}
         <ol className="list-decimal space-y-1 pl-5 text-sm"><li>Bấm <b>Lưu ảnh QR</b>.</li><li>Mở app ngân hàng, chọn Quét QR, chọn ảnh vừa lưu. Số tiền và nội dung có sẵn.</li><li>Kiểm tra kỹ số tiền và nội dung trước khi xác nhận.</li><li>Chuyển xong, chụp lại màn hình biên lai thành công rồi bấm <b>Tôi đã chuyển</b>.</li></ol>
       </div>

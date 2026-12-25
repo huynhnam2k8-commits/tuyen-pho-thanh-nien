@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Load, refresh, showError, useAct, useRpc } from '../../app/query';
+import { Load, refresh, useAct, useRpc } from '../../app/query';
 import { usePhotoSlot } from '../../data/photo';
 import { call } from '../../data/repository';
 import type { Order } from '../../data/types';
@@ -14,7 +14,7 @@ import { OrderStep } from './Steps';
 export function Component() {
   const { id = '' } = useParams();
   const [agree, setAgree] = useState(false);
-  return <OrderStep id={id} at={9} title="Minh chứng và gửi" back={`/dang-ky/${id}/dong-phi`} footer={(o) => <Send o={o} agree={agree} />}>{(o) => <Body o={o} agree={agree} setAgree={setAgree} />}</OrderStep>;
+  return <OrderStep id={id} at={(o) => (hasProof(o) ? 9 : 8)} title="Minh chứng và gửi" back={`/dang-ky/${id}/dong-phi`} footer={(o) => <Send o={o} agree={agree} />}>{(o) => <Body o={o} agree={agree} setAgree={setAgree} />}</OrderStep>;
 }
 /** Đơn cần bổ sung thì phải có ảnh mới sau lần bị trả */
 export const hasProof = (o: Order) => (o.proofs ?? []).some((p) => !p.rejected_reason);
@@ -36,8 +36,8 @@ function Line({ label, to, children }: { label: string; to: string; children: Re
   return <div className="flex items-start gap-2 border-t border-line py-2.5 first:border-0"><div className="min-w-0 flex-1"><p className="text-note text-ink-2">{label}</p><div className="font-semibold">{children}</div></div><Link to={to} aria-label={`Sửa ${label.toLowerCase()}`} className="grid size-11 shrink-0 place-items-center rounded-full text-blue-deep"><Pencil size={18} aria-hidden /></Link></div>;
 }
 function Body({ o, agree, setAgree }: { o: Order; agree: boolean; setAgree: (b: boolean) => void }) {
-  const slot = usePhotoSlot({ key: 'don-' + o.id, bucket: 'minh-chung', folder: `${o.unit.id}/${o.id}`, maxSide: 1600, onReady: (p) => {
-    call('attach_proof', { p_order: o.id, p_path: p.path, p_sha256: p.sha256, p_idem: p.path.split('/').pop()!.slice(0, 36) }).then(() => refresh('get_order', 'get_week_map', 'get_home')).catch((e) => { showError(e); void refresh('get_order'); });
+  const slot = usePhotoSlot({ key: 'don-' + o.id, bucket: 'minh-chung', folder: `${o.unit.id}/${o.id}`, maxSide: 1600, onReady: async (p) => {
+    try { await call('attach_proof', { p_order: o.id, p_path: p.path, p_sha256: p.sha256, p_idem: p.path.split('/').pop()!.slice(0, 36) }); } finally { void refresh('get_order', 'get_week_map', 'get_home'); }
   } });
   const opt = useRpc('get_form_options', undefined, { staleTime: 300_000 });
   const slots = o.bookings.filter((b) => b.active), latest = o.proofs?.[0], back = o.status === 'draft' && !o.proof_count ? '/dang-ky' : `/don/${o.id}`;

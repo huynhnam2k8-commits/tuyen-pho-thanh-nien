@@ -40,6 +40,7 @@ const routes: RouteObject[] = [{
   ],
 }];
 const router = DEMO ? createMemoryRouter(routes) : createBrowserRouter(routes, { basename: BASE.replace(/\/$/, '') || '/' });
+if (DEMO) Object.assign(window, { tptnGo: (to: string) => router.navigate(to) });   // bản xem thử không có thanh địa chỉ
 
 const UpdateBar = lazy(() => import('./UpdateBar'));
 const DemoBar = lazy(() => import('./DemoBar'));
@@ -77,7 +78,7 @@ const TABS: [string, string, LucideIcon][] = [['/', 'Trang chủ', House], ['/da
 export function Tabs({ items, dots = {} }: { items: [string, string, LucideIcon][]; dots?: Record<string, boolean | number> }) {
   return (
     <nav aria-label="Mục chính" className="flex shrink-0 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
-      {items.map(([to, text, Icon]) => <NavLink key={to} to={to} end={to === '/' || to === '/bql'} className={({ isActive }) => `relative flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-note font-semibold ${isActive ? 'text-blue' : 'text-ink-2'}`}><Icon size={24} aria-hidden />{dots[to] && <span className="absolute top-1.5 left-1/2 ml-2 size-2.5 rounded-full bg-red"><span className="sr-only">có việc cần làm</span></span>}<span className="max-w-full truncate px-0.5">{text}</span></NavLink>)}
+      {items.map(([to, text, Icon]) => <NavLink key={to} to={to} end={to === '/' || to === '/bql'} className={({ isActive }) => `relative flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[12.5px] leading-4 font-semibold tracking-tight ${isActive ? 'text-blue' : 'text-ink-2'}`}><Icon size={24} aria-hidden />{!!dots[to] && <span className="absolute top-1.5 left-1/2 ml-2 size-2.5 rounded-full bg-red"><span className="sr-only">có việc cần làm</span></span>}<span className="max-w-full truncate">{text}</span></NavLink>)}
     </nav>
   );
 }
