@@ -1,0 +1,93 @@
+# Bàn giao
+
+Cho người nhận quản lý web Tuyến phố Thanh niên. Cách dựng web từ đầu ở `HUONG_DAN_TRIEN_KHAI.md`, việc hằng ngày ở `HUONG_DAN_BQL.md`.
+
+## Web nằm ở đâu
+
+| Phần | Chỗ |
+|---|---|
+| Trang web | GitHub Pages, dựng từ nhánh `main` của kho `tuyen-pho-thanh-nien` |
+| Dữ liệu, đăng nhập, ảnh | Supabase, dự án `tptn`. `tptn-thu` chỉ để thử |
+| Địa chỉ web, tên miền email nội bộ | `site.json` |
+| Luật đăng ký, duyệt, hoàn phí, quyền xem | Hàm SQL trong `supabase/migrations` |
+| Giá trị BQL đổi được | Trong web, *Thiết lập* |
+
+## Đổi quản trị
+
+1. Quản trị cũ vào *Đơn vị*, *Tài khoản BQL*, *Thêm người*, tick *Quản trị*, gửi liên kết kích hoạt.
+2. Người mới kích hoạt, đăng nhập, quét mã hai lớp.
+3. Người mới mở tài khoản của người cũ, bỏ tick *Quản trị* hoặc *Ngưng tài khoản này*. Web không cho gỡ quản trị cuối cùng.
+
+Quản trị duy nhất mất điện thoại chứa mã hai lớp: chủ dự án vào Supabase, *Authentication*, *Users*, mở người đó, *Remove MFA factors*. Lần đăng nhập sau web cho quét mã mới.
+
+Trưởng BQL vắng: *Tài khoản BQL*, tick thêm *Trưởng BQL* cho người thay, điền *Cấp tạm tới hết ngày*. Quá ngày thì quyền tự hết.
+
+## Đổi tài khoản nhận phí
+
+*Thiết lập*, *Tài khoản nhận phí*. Phải tạo mã thử, quét xem đúng tên, gõ lại mật khẩu và mã hai lớp. Mọi người BQL được báo. Đơn đang chờ chuyển khoản phải lấy mã mới; web tự báo họ. Tốt nhất đổi ngoài giờ đăng ký.
+
+Số tài khoản chỉ nằm trong cơ sở dữ liệu. Không ghi vào mã, vào GitHub hay vào tài liệu này.
+
+## Sao lưu và khôi phục
+
+Mỗi tuần: *Thống kê*, *Xuất dữ liệu*, *Bản sao lưu tuần*. Được một tệp JSON để khôi phục và một tệp Excel để đọc, không có tên hay MSSV người mua. Cất ở nơi chỉ BQL mở được, không đưa lên GitHub.
+
+Khôi phục: cùng chỗ đó, *Khôi phục từ bản sao lưu*, chọn tệp JSON. Web chỉ thêm dòng đang thiếu, không ghi đè. Ảnh không nằm trong bản sao lưu.
+
+Kho ảnh 1GB đầy sau khoảng 5 tháng. *Thống kê* cảnh báo khi quá 70%; tải bản sao lưu rồi bấm *Dọn ảnh quá hạn giữ*. Ảnh của đơn đang khiếu nại hoặc chờ hoàn phí được giữ lại.
+
+## Mở lại sau kỳ nghỉ
+
+Dự án Supabase miễn phí ít dùng trong 7 ngày thì bị tạm dừng. Supabase gửi thư cho chủ dự án trước khoảng một tuần. Web lúc đó hiện "Web đang tạm nghỉ" kèm số liên hệ BQL.
+
+Trước ngày mở đăng ký đầu tiên ít nhất 2 ngày: vào supabase.com, mở dự án, bấm *Restore project*, chờ vài phút. Rồi đăng nhập web, xem *Hôm nay* đã có tuần mới chưa. Để quá 1 năm thì không mở lại được.
+
+## Mỗi học kỳ
+
+- Khai ngày đầu và ngày cuối học kỳ ở *Người mua*, *Khai học kỳ*. Dùng để tổng hợp người mua và đếm vi phạm lần 2.
+- Xuất danh sách người mua, gửi nhà trường, rồi *Đã chốt điểm học kỳ*.
+- *Tài khoản BQL*: ngưng tài khoản người đã nghỉ. *Đơn vị*: khóa đơn vị đã giải thể.
+- Đăng lại Nội quy nếu có bản ký mới, tick *Đơn vị phải tick đồng ý*.
+
+## Giao cho Đoàn trường
+
+Supabase: *Project Settings*, *General*, *Transfer project*, chọn tổ chức của Đoàn trường. Người chuyển phải là chủ ở bên này và là thành viên ở bên kia. Theo tài liệu Supabase, dữ liệu, địa chỉ và khóa giữ nguyên nên web không phải sửa gì.
+
+GitHub: *Settings*, *Transfer ownership*. Địa chỉ web đổi theo tên tài khoản mới, nên làm thêm phần dưới.
+
+## Dời web sang chỗ khác
+
+Áp dụng khi đổi tên kho, đổi tài khoản GitHub, dùng tên miền riêng hay chuyển sang máy chủ khác.
+
+1. Sửa `site.json`: `origin` là phần đầu địa chỉ, `base` là thư mục, bắt đầu và kết thúc bằng `/`. Web nằm ngay gốc thì `base` là `/`. Giữ nguyên `unitEmailDomain`; đổi dòng này là mọi đơn vị không đăng nhập được.
+2. Supabase, *Edge Functions*, *Secrets*: đặt `SITE_URL` là địa chỉ mới đầy đủ, có `/` ở cuối.
+3. Supabase, *Authentication*, *URL Configuration*: đổi *Site URL* và *Redirect URLs*.
+4. Đẩy mã lên `main`, mở thử địa chỉ mới, đăng nhập, mở một xe.
+5. In lại sáu mã dán xe. Mã cũ trỏ về địa chỉ cũ.
+6. Đơn vị chưa kích hoạt thì cấp lại liên kết.
+
+Web chỉ gồm tệp tĩnh nên đặt được ở bất kỳ chỗ nào phát tệp qua HTTPS. Bản dựng nằm trong `dist` sau lệnh `npm run build`.
+
+Muốn tách hẳn khỏi các web khác trên cùng tài khoản GitHub thì lập một tổ chức GitHub miễn phí và đặt tên kho là `<tên tổ chức>.github.io`. Quyết trước khi in mã.
+
+## Điều nên biết về an toàn
+
+- Kho mã công khai. Ai cũng đọc được luật, không ai đọc được dữ liệu: trình duyệt không có quyền vào bảng nào, mọi thứ đi qua hàm có kiểm vai trò.
+- Lỡ đưa secret key lên GitHub: vào Supabase, *Settings*, *API Keys*, xóa khóa đó và tạo khóa mới ngay. Xóa khỏi lịch sử Git là chưa đủ.
+- GitHub Pages không cho đặt tiêu đề HTTP, nên phần chống nhúng web vào khung của trang khác làm bằng mã trong trang. Cách này yếu hơn tiêu đề thật.
+- Mọi web cùng tài khoản GitHub dùng chung kho lưu của trình duyệt. Web kia có lỗi chèn mã thì đọc được phiên đăng nhập của web này. Đây là lý do nên cân nhắc tổ chức GitHub riêng.
+- Tài liệu GitHub nói Pages không dành cho việc nhạy cảm hay web chủ yếu để mua bán. Mật khẩu ở đây đi thẳng tới Supabase, web không nhận thanh toán, nhưng GitHub vẫn có quyền yêu cầu gỡ. Bản sau có bán hàng trực tuyến thì xem lại chỗ đặt web trước.
+
+## Hình và phông
+
+Logo và bốn biểu tượng nằm trong `public/`: `logo-ctump.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`. Thay tệp, giữ tên, đẩy mã. Logo dùng nguyên bản.
+
+Phông Be Vietnam Pro, giấy phép OFL, nằm trong `src/ui/fonts`. Đã bỏ phần hinting và ký tự nước ngoài cho nhẹ, thêm bộ số đều bề ngang.
+
+## Dành cho người sửa mã
+
+`README.md` có các lệnh. Ba điều dễ quên:
+
+- Thêm bảng hay hàm thì viết tệp migration mới, đừng sửa tệp đã chạy ở dự án thật.
+- Đổi tham số một hàm SQL thì chạy `node scripts/sinh-kieu.mjs` để sinh lại kiểu dữ liệu.
+- `npm run build` dừng khi mã tải lần đầu vượt 170KB, hoặc khi dữ liệu mẫu lọt vào bản phát hành.

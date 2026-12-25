@@ -124,6 +124,12 @@ describe('quyền ở mức cơ sở dữ liệu', () => {
     const priv = await db.sql(`select proname from pg_proc where pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', oid, 'execute') order by 1`);
     expect(priv.map((r) => r.proname)).toEqual(['can_see_photo', 'has_role', 'my_folder']);
   });
+  test('hàm và bảng thêm về sau mặc định đóng với khách và người đăng nhập', async () => {
+    await db.sql('create function public.thu_quyen() returns int language sql as $$ select 1 $$; create table public.thu_quyen_bang (id int);');
+    const [r] = await db.sql(`select has_function_privilege('anon', 'public.thu_quyen()', 'execute') or has_function_privilege('authenticated', 'public.thu_quyen()', 'execute') or has_table_privilege('anon', 'public.thu_quyen_bang', 'select') or has_table_privilege('authenticated', 'public.thu_quyen_bang', 'select') as mo`);
+    await db.sql('drop function public.thu_quyen(); drop table public.thu_quyen_bang');
+    expect(r.mo).toBe(false);
+  });
   test('mọi hàm security definer đều khóa search_path', async () => {
     expect(await db.sql(`select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef and not coalesce(proconfig::text, '') like '%search_path=%'`)).toEqual([]);
   });

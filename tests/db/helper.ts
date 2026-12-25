@@ -17,8 +17,8 @@ export class RpcError extends Error {
   constructor(code: string, detail: Record<string, unknown>) { super(code + ' ' + JSON.stringify(detail)); this.code = code; this.detail = detail; }
 }
 
-/** Một cơ sở dữ liệu sạch: phần Supabase giả, toàn bộ migration, đồng hồ thử. */
-export async function freshDb(name: string, opt: { seed?: boolean; password?: string } = {}) {
+/** Một cơ sở dữ liệu sạch: phần Supabase giả, toàn bộ migration, đồng hồ thử. `bare`: chỉ migration, y như dự án thật ngày đầu. */
+export async function freshDb(name: string, opt: { seed?: boolean; bare?: boolean; password?: string } = {}) {
   const admin = new pg.Client(URL);
   await admin.connect();
   await admin.query(`drop database if exists ${name} with (force)`);
@@ -29,7 +29,7 @@ export async function freshDb(name: string, opt: { seed?: boolean; password?: st
   const seed = read('supabase/seed.sql');
   await pool.query(read('tests/db/stubs.sql'));
   for (const f of readdirSync(root + 'supabase/migrations').sort()) await pool.query(read('supabase/migrations/' + f));
-  await pool.query((opt.password ? `set tptn.seed_password = '${opt.password}';\n` : '') + (opt.seed ? seed : seed.split('-- == HẾT PHẦN ĐỒNG HỒ ==')[0]));
+  if (!opt.bare) await pool.query((opt.password ? `set tptn.seed_password = '${opt.password}';\n` : '') + (opt.seed ? seed : seed.split('-- == HẾT PHẦN ĐỒNG HỒ ==')[0]));
   const sql = async <T = any>(q: string, args: unknown[] = []) => (await pool.query(q, args)).rows as T[];
 
   const sigs = new Map((await sql<Sig>(SIGS_SQL)).map((x) => [x.fn, x]));

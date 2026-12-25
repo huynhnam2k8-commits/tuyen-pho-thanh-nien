@@ -16,7 +16,7 @@ const API = Number(process.env.TPTN_API ?? 54329), WEB = Number(process.env.TPTN
 const PASSWORD = 'mat-khau-thu-2026';   // chỉ có ở máy thử
 const secret = randomBytes(32);
 
-const open = () => freshDb(NAME, { seed: true, password: PASSWORD });
+const open = (bare = false) => freshDb(NAME, { seed: true, bare, password: PASSWORD });
 let db = await open();
 const sql: typeof db.sql = (q, a) => db.sql(q, a);
 
@@ -92,7 +92,7 @@ const api = createServer(async (q, r) => {
     try {
       const { reset, clock, query, args, ...f } = body();
       Object.assign(faults, f);
-      if (reset) { await ear.end(); await db.close(); db = await open(); ear = await listen(); refresh.clear(); }
+      if (reset) { await ear.end(); await db.close(); db = await open(reset === 'trong'); ear = await listen(); refresh.clear(); }
       if (clock) { await sql('select private.set_clock($1)', [clock]); await sql('select private.tick()'); }
       return send(200, query ? await sql(query, args ?? []) : faults);
     } catch (e) { return send(500, String(e)); }

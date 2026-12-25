@@ -1,5 +1,5 @@
 import { Check as CheckIcon, ChevronLeft, CircleAlert, RotateCw, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
 import { now } from '../data/clock';
@@ -45,9 +45,15 @@ export const Note = ({ tone = 'warn', icon: Icon = CircleAlert, children }: { to
 export function Rows({ items }: { items: [ReactNode, ReactNode][] }) {
   return <dl className="divide-y divide-line">{items.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-ink-2">{k}</dt><dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>;
 }
-export const Chip = ({ on, tone, className = '', ...p }: ComponentProps<'button'> & { on?: boolean; tone?: 'morning' | 'afternoon' }) => (
-  <button type="button" aria-pressed={on} {...p} className={`min-h-11 shrink-0 rounded-btn border-[1.5px] px-3.5 py-1.5 text-sm font-semibold transition-transform duration-150 active:scale-[0.97] disabled:opacity-45 ${on ? 'border-blue bg-blue text-white' : `border-line ${tone === 'morning' ? 'bg-morning' : tone === 'afternoon' ? 'bg-afternoon' : 'bg-card'} text-ink`} ${className}`} />
-);
+export function Chip({ on, tone, className = '', ...p }: ComponentProps<'button'> & { on?: boolean; tone?: 'morning' | 'afternoon' }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  // Hàng dài hơn màn hình: kéo nút đang chọn vào giữa. Chỉ cuộn ngang hàng đó, trang đứng yên
+  useLayoutEffect(() => {
+    const el = ref.current, row = el?.parentElement;
+    if (on && el && row && row.scrollWidth > row.clientWidth) row.scrollLeft += el.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - el.offsetWidth) / 2;
+  }, [on]);
+  return <button ref={ref} type="button" aria-pressed={on} {...p} className={`min-h-11 shrink-0 rounded-btn border-[1.5px] px-3.5 py-1.5 text-sm font-semibold transition-transform duration-150 active:scale-[0.97] disabled:opacity-45 ${on ? 'border-blue bg-blue text-white' : `border-line ${tone === 'morning' ? 'bg-morning' : tone === 'afternoon' ? 'bg-afternoon' : 'bg-card'} text-ink`} ${className}`} />;
+}
 
 /* ---------- Ô nhập ---------- */
 const box = 'w-full min-h-12 rounded-btn border-[1.5px] border-line bg-card px-3.5 py-2.5 text-base outline-none focus:border-blue aria-[invalid=true]:border-red placeholder:text-ink-2';

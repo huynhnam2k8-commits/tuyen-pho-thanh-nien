@@ -197,12 +197,14 @@ revoke execute on all functions in schema public from public, anon, authenticate
 revoke all on schema private from public, anon, authenticated;
 revoke execute on all functions in schema private from public, anon, authenticated;
 alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+alter default privileges revoke execute on functions from public;   -- quyền mặc định của PUBLIC chỉ gỡ được khi không ghi tên schema
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 -- Luật của kho ảnh chạy dưới quyền người gọi nên cần đúng ba hàm này
+grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema private to authenticated;
 grant execute on function private.my_folder(), private.can_see_photo(text, text), private.has_role(text) to authenticated;
 do $$ declare f record; begin
-  for f in select p.oid::regprocedure as sig, p.proname as n from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
+  for f in select p.oid::regprocedure as sig, p.proname as n from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.prorettype <> 'event_trigger'::regtype and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
     if f.n like 'svc\_%' then execute format('grant execute on function %s to service_role', f.sig);
     else execute format('grant execute on function %s to authenticated', f.sig); end if;
     if f.n in ('get_public_today', 'get_document', 'get_buyer_page', 'add_buyer', 'get_buyer_status', 'report_to_bql') then execute format('grant execute on function %s to anon', f.sig); end if;
