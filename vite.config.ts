@@ -7,19 +7,21 @@ import { VitePWA } from 'vite-plugin-pwa';
 import site from './site.json' with { type: 'json' };
 
 /** GitHub Pages không đặt được tiêu đề HTTP nên chính sách nội dung nằm trong trang, chỉ ở bản phát hành. */
-const csp = (supabase: string, demo: boolean): Plugin => ({
+const csp = (supabase: string, key: string, demo: boolean): Plugin => ({
   name: 'tptn-csp',
   apply: 'build',
   transformIndexHtml: {
     order: 'post',
-    handler: (html) => {
+    handler: (html, { path }) => {
       const ws = supabase.replace(/^http/, 'ws');
       const rule = [
         "default-src 'self'", `script-src 'self'${demo ? " 'wasm-unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
         `img-src 'self' blob: data: ${supabase}`, `connect-src 'self' ${supabase} ${ws}`, "worker-src 'self' blob:",
         "object-src 'none'", "base-uri 'self'", "form-action 'self'",
       ].join('; ').replace(/ +/g, ' ');
-      return html.replace(/<meta charset="utf-8"\s*\/?>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${rule}">`);
+      // Nối sẵn tới máy chủ dữ liệu; som.js hỏi lịch bán cho khách trong lúc ứng dụng còn đang tải
+      const early = supabase && !demo ? `\n    <link rel="preconnect" href="${supabase}" crossorigin>${path === '/index.html' ? `\n    <script async fetchpriority="high" src="${site.base}som.js" data-url="${supabase}" data-key="${key}" data-base="${site.base}"></script>` : ''}` : '';
+      return html.replace(/<meta charset="utf-8"\s*\/?>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${rule}">${early}`);
     },
   },
 });
@@ -47,7 +49,7 @@ export default defineConfig(({ mode }) => {
     base,
     define: { __LOGO__: existsSync('public/logo-ctump.png') },
     plugins: [
-      react(), tailwind(), csp(env.VITE_SUPABASE_URL ?? '', demo), realPages(),
+      react(), tailwind(), csp(env.VITE_SUPABASE_URL ?? '', env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '', demo), realPages(),
       VitePWA({
         disable: demo,
         registerType: 'prompt',
@@ -77,6 +79,7 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       target: 'es2022',
+      modulePreload: { polyfill: false },
       manifest: !demo,
       outDir: demo ? 'dist-demo' : 'dist',
       rolldownOptions: { input: demo ? 'index.html' : { index: 'index.html', m: 'm/index.html' } },

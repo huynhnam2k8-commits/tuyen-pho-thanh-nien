@@ -35,6 +35,7 @@ type Out<K> = K extends keyof RpcResult ? RpcResult[K] : null;
 type Args<K extends keyof RpcArgs> = {} extends RpcArgs[K] ? [args?: RpcArgs[K]] : [args: RpcArgs[K]];
 
 export async function call<K extends keyof RpcArgs>(fn: K, ...[args]: Args<K>): Promise<Out<K>> {
+  if (!configured) throw new AppError('NOT_CONFIGURED');
   const guest = !DEMO && !hasSession();
   const out = await retrying(async () => (guest ? guestRpc(fn, args ?? {}) : (await backend()).rpc(fn, (args ?? {}) as Record<string, unknown>)));
   const t = (out as { server_now?: string } | null)?.server_now;
@@ -53,7 +54,9 @@ export function toAppError(status: number, body: any): AppError {
 }
 async function guestRpc(fn: string, args: object): Promise<unknown> {
   let r: Response;
-  try { r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY!, 'content-type': 'application/json' }, body: JSON.stringify(args) }); } catch { throw new AppError('NETWORK'); }
+  const w = window as { tptnSom?: Promise<Response> }, early = fn === 'get_public_today' ? w.tptnSom : undefined;   // som.js đã hỏi trước
+  if (early) delete w.tptnSom;
+  try { r = await (early ?? fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY!, 'content-type': 'application/json' }, body: JSON.stringify(args) })); } catch { throw new AppError('NETWORK'); }
   const body = r.status === 204 ? null : await r.json().catch(() => null);
   if (!r.ok) throw toAppError(r.status, body);
   return body;

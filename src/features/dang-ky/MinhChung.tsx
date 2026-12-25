@@ -8,7 +8,8 @@ import type { Order } from '../../data/types';
 import { vnd } from '../../domain/money';
 import { dayLong, dm, dow, hm, partName } from '../../domain/time';
 import { Badge, Button, Card, H2, Note, Tick } from '../../ui/kit';
-import { ItemList, PhotoField, PhotoView, REASONS, slotText } from '../chung/chung';
+import { ItemList } from '../../ui/ItemList';
+import { PhotoField, PhotoView, REASONS, slotText } from '../chung/chung';
 import { OrderStep } from './Steps';
 
 export function Component() {

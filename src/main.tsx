@@ -17,5 +17,9 @@ const root = document.getElementById('root')!;
 if (self !== top && !DEMO) {
   const a = Object.assign(document.createElement('a'), { href: location.href, target: '_blank', rel: 'noopener', textContent: 'Mở Tuyến phố Thanh niên ở tab mới' });
   a.style.cssText = 'display:block;padding:24px;font:600 18px system-ui';
-  root.append(a);
-} else createRoot(root).render(<App />);
+  root.replaceChildren(a);
+} else {
+  const start = () => createRoot(root).render(<App />);
+  // Cho khung trong index.html hiện ra trước rồi mới dựng ứng dụng, để máy yếu không phải nhìn trang trắng
+  if (document.hidden) start(); else requestAnimationFrame(() => setTimeout(start));
+}

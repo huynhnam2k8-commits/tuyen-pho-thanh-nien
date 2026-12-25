@@ -12,7 +12,8 @@ import { dayShort, dm, dow, hmDay, partName, partWord } from '../../domain/time'
 import { weekPhase } from '../../domain/week';
 import { Area, Badge, Button, Card, Chip, Choice, Empty, H2, Input, LinkButton, Note, Screen, Select, Sheet, toast } from '../../ui/kit';
 import { StreetMap } from '../../ui/StreetMap';
-import { ItemList, OrderBadge, slotText } from '../chung/chung';
+import { ItemList } from '../../ui/ItemList';
+import { OrderBadge, slotText } from '../chung/chung';
 import { stallsOf, freeCarts } from '../dang-ky/ChonCho';
 import { useCan, useParam } from './Shell';
 import { useWeekPick } from './WeekPick';

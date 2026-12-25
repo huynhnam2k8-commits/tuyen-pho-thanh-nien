@@ -1,8 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { CalendarPlus, House, Menu, ReceiptText, Store, WifiOff, type LucideIcon } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { createBrowserRouter, createMemoryRouter, Navigate, NavLink, Outlet, useLocation, useRouteError, type RouteObject } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
+import { Component, lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { BrowserRouter, MemoryRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { now } from '../data/clock';
 import { AppError } from '../data/errors';
 import { call, DEMO } from '../data/repository';
@@ -14,39 +13,52 @@ import { Button, Empty, LinkButton, Screen, Skeleton, Toasts } from '../ui/kit';
 import { qc, useMe, useOnline } from './query';
 
 const BASE = import.meta.env.BASE_URL;
-const unit = (pick: (m: typeof import('../features/unit')) => ComponentType) => async () => ({ Component: pick(await import('../features/unit')) });
-const bql = (pick: (m: typeof import('../features/bql')) => ComponentType) => async () => ({ Component: pick(await import('../features/bql')) });
-const info = (pick: (m: typeof import('../features/khach/Docs')) => ComponentType) => async () => ({ Component: pick(await import('../features/khach/Docs')) });
+type Pick<M> = (m: M) => ComponentType;
+const page = <M,>(load: () => Promise<M>, pick: Pick<M>) => { const C = lazy(() => load().then((m) => ({ default: pick(m) }))); return <C />; };
+const unit = (pick: Pick<typeof import('../features/unit')>) => page(() => import('../features/unit'), pick);
+const bql = (pick: Pick<typeof import('../features/bql')>) => page(() => import('../features/bql'), pick);
+const info = (pick: Pick<typeof import('../features/khach/Docs')>) => page(() => import('../features/khach/Docs'), pick);
 
-const routes: RouteObject[] = [{
-  element: <Root />, errorElement: <Crash />, hydrateFallbackElement: <div className="p-4"><Skeleton rows={4} /></div>, children: [
-    { index: true, element: <Front /> },
-    { path: 'xe/:n', element: <CartPage /> },
-    { path: 'noi-quy', lazy: info((m) => m.Rules) }, { path: 'quy-trinh', lazy: info((m) => m.Process) }, { path: 'quyen-rieng-tu', lazy: info((m) => m.Privacy) },
-    { path: 'dang-nhap', lazy: () => import('../features/tai-khoan/Login') }, { path: 'kich-hoat', lazy: () => import('../features/tai-khoan/Activate') }, { path: 'xin-mo-tai-khoan', lazy: () => import('../features/tai-khoan/AskAccount') },
-    ...(import.meta.env.MODE === 'demo' ? [{ path: 'm', lazy: () => import('./DemoBuyer') }] : []),
-    { element: <Need kind="unit" />, children: [
-      { path: 'dang-ky', lazy: unit((m) => m.PickCarts) }, { path: 'dang-ky/:id/mat-hang', lazy: unit((m) => m.Items) }, { path: 'dang-ky/:id/dong-phi', lazy: unit((m) => m.Pay) }, { path: 'dang-ky/:id/minh-chung', lazy: unit((m) => m.Proof) }, { path: 'dang-ky/:id/xong', lazy: unit((m) => m.Sent) },
-      { path: 'don', lazy: unit((m) => m.Orders) }, { path: 'don/yeu-cau', lazy: unit((m) => m.Requests) }, { path: 'don/:id', lazy: unit((m) => m.OrderDetail) },
-      { path: 'buoi-ban', lazy: unit((m) => m.Sessions) }, { path: 'buoi-ban/:id', lazy: unit((m) => m.Session) },
-      { path: 'them', lazy: unit((m) => m.UnitMore) }, { path: 'them/thong-bao', lazy: unit((m) => m.Notices) }, { path: 'them/don-vi', lazy: unit((m) => m.UnitInfo) }, { path: 'them/chap-hanh', lazy: unit((m) => m.Compliance) }, { path: 'them/mat-khau', lazy: unit((m) => m.Password) },
-    ] },
-    { path: 'bql', element: <Need kind="staff" />, children: [
-      { index: true, lazy: bql((m) => m.Today) }, { path: 'so-do', lazy: bql((m) => m.WeekBoard) }, { path: 'minh-chung', lazy: bql((m) => m.Review) }, { path: 'yeu-cau', lazy: bql((m) => m.StaffRequests) }, { path: 'them', lazy: bql((m) => m.StaffMore) },
-      { path: 'hoan-phi', lazy: bql((m) => m.Refunds) }, { path: 'bao-cao', lazy: bql((m) => m.Reports) }, { path: 'truc', lazy: bql((m) => m.Duty) }, { path: 'phan-cong', lazy: bql((m) => m.Shifts) }, { path: 'xe', lazy: bql((m) => m.Carts) }, { path: 'nguoi-mua', lazy: bql((m) => m.BuyersAdmin) },
-      { path: 'don-vi', lazy: bql((m) => m.Units) }, { path: 'thong-bao', lazy: bql((m) => m.StaffNotices) }, { path: 'thong-ke', lazy: bql((m) => m.Statistics) }, { path: 'nhat-ky', lazy: bql((m) => m.Audit) }, { path: 'thiet-lap', lazy: bql((m) => m.Settings) }, { path: 'mat-khau', lazy: bql((m) => m.StaffPassword) },
-    ] },
-    { path: '*', element: <Screen title="Không có trang này" back="/"><Empty title="Đường dẫn này không còn dùng" action={<LinkButton to="/">Về trang chính</LinkButton>} /></Screen> },
-  ],
-}];
-const router = DEMO ? createMemoryRouter(routes) : createBrowserRouter(routes, { basename: BASE.replace(/\/$/, '') || '/' });
-if (DEMO) Object.assign(window, { tptnGo: (to: string) => router.navigate(to) });   // bản xem thử không có thanh địa chỉ
+const routes = (
+  <Route element={<Root />}>
+    <Route index element={<Front />} />
+    <Route path="xe/:n" element={<CartPage />} />
+    <Route path="noi-quy" element={info((m) => m.Rules)} /><Route path="quy-trinh" element={info((m) => m.Process)} /><Route path="quyen-rieng-tu" element={info((m) => m.Privacy)} />
+    <Route path="dang-nhap" element={page(() => import('../features/tai-khoan/Login'), (m) => m.Component)} /><Route path="kich-hoat" element={page(() => import('../features/tai-khoan/Activate'), (m) => m.Component)} /><Route path="xin-mo-tai-khoan" element={page(() => import('../features/tai-khoan/AskAccount'), (m) => m.Component)} />
+    {import.meta.env.MODE === 'demo' && <Route path="m" element={page(() => import('./DemoBuyer'), (m) => m.Component)} />}
+    <Route element={<Need kind="unit" />}>
+      <Route path="dang-ky" element={unit((m) => m.PickCarts)} /><Route path="dang-ky/:id/mat-hang" element={unit((m) => m.Items)} /><Route path="dang-ky/:id/dong-phi" element={unit((m) => m.Pay)} /><Route path="dang-ky/:id/minh-chung" element={unit((m) => m.Proof)} /><Route path="dang-ky/:id/xong" element={unit((m) => m.Sent)} />
+      <Route path="don" element={unit((m) => m.Orders)} /><Route path="don/yeu-cau" element={unit((m) => m.Requests)} /><Route path="don/:id" element={unit((m) => m.OrderDetail)} />
+      <Route path="buoi-ban" element={unit((m) => m.Sessions)} /><Route path="buoi-ban/:id" element={unit((m) => m.Session)} />
+      <Route path="them" element={unit((m) => m.UnitMore)} /><Route path="them/thong-bao" element={unit((m) => m.Notices)} /><Route path="them/don-vi" element={unit((m) => m.UnitInfo)} /><Route path="them/chap-hanh" element={unit((m) => m.Compliance)} /><Route path="them/mat-khau" element={unit((m) => m.Password)} />
+    </Route>
+    <Route path="bql" element={<Need kind="staff" />}>
+      <Route index element={bql((m) => m.Today)} /><Route path="so-do" element={bql((m) => m.WeekBoard)} /><Route path="minh-chung" element={bql((m) => m.Review)} /><Route path="yeu-cau" element={bql((m) => m.StaffRequests)} /><Route path="them" element={bql((m) => m.StaffMore)} />
+      <Route path="hoan-phi" element={bql((m) => m.Refunds)} /><Route path="bao-cao" element={bql((m) => m.Reports)} /><Route path="truc" element={bql((m) => m.Duty)} /><Route path="phan-cong" element={bql((m) => m.Shifts)} /><Route path="xe" element={bql((m) => m.Carts)} /><Route path="nguoi-mua" element={bql((m) => m.BuyersAdmin)} />
+      <Route path="don-vi" element={bql((m) => m.Units)} /><Route path="thong-bao" element={bql((m) => m.StaffNotices)} /><Route path="thong-ke" element={bql((m) => m.Statistics)} /><Route path="nhat-ky" element={bql((m) => m.Audit)} /><Route path="thiet-lap" element={bql((m) => m.Settings)} /><Route path="mat-khau" element={bql((m) => m.StaffPassword)} />
+    </Route>
+    <Route path="*" element={<Screen title="Không có trang này" back="/"><Empty title="Đường dẫn này không còn dùng" action={<LinkButton to="/">Về trang chính</LinkButton>} /></Screen>} />
+  </Route>
+);
 
-const UpdateBar = lazy(() => import('./UpdateBar'));
+// Đợi trang hiện xong mới tải sẵn cho lần sau, để lần đầu trên 4G không phải giành mạng
+const UpdateBar = lazy(() => new Promise((r) => setTimeout(r, 3000)).then(() => import('./UpdateBar')));
 const DemoBar = import.meta.env.MODE === 'demo' ? lazy(() => import('./DemoBar')) : null;
 const MfaGate = lazy(() => import('../features/tai-khoan/Mfa').then((m) => ({ default: m.MfaGate })));
 
-export const App = () => <QueryClientProvider client={qc}><CartSymbol /><RouterProvider router={router} /><Toasts /></QueryClientProvider>;
+class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
+  state = { bad: false };
+  static getDerivedStateFromError() { return { bad: true }; }
+  componentDidCatch(e: unknown) { console.error(e); }
+  render() {
+    if (!this.state.bad) return this.props.children;
+    return <div className="p-4"><Empty title="Trang này vừa gặp trục trặc" action={<Button onClick={() => location.reload()}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi, bạn chụp màn hình gửi BQL.</Empty></div>;
+  }
+}
+const screens = <Guard><Routes>{routes}</Routes></Guard>;
+export const App = () => <QueryClientProvider client={qc}><CartSymbol />{DEMO ? <MemoryRouter><DemoGo />{screens}</MemoryRouter> : <BrowserRouter basename={BASE.replace(/\/$/, '') || '/'}>{screens}</BrowserRouter>}<Toasts /></QueryClientProvider>;
+/** Bản xem thử không có thanh địa chỉ: thanh công cụ và bài chụp màn hình chuyển trang qua hàm này */
+function DemoGo() { const go = useNavigate(); useEffect(() => { Object.assign(window, { tptnGo: go }); }, [go]); return null; }
 
 function Root() {
   const { data: me } = useMe();
@@ -122,9 +134,4 @@ function Need({ kind }: { kind: 'unit' | 'staff' }) {
   if (me.data.kind !== kind) return <Navigate to="/" replace />;
   if (me.data.mfa === 'needed') return <MfaGate onDone={() => {}} />;
   return kind === 'unit' ? <UnitShell><Outlet /></UnitShell> : <StaffShell><Outlet /></StaffShell>;
-}
-function Crash() {
-  const e = useRouteError();
-  console.error(e);
-  return <div className="p-4"><Empty title="Trang này vừa gặp trục trặc" action={<Button onClick={() => location.reload()}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi, bạn chụp màn hình gửi BQL.</Empty></div>;
 }

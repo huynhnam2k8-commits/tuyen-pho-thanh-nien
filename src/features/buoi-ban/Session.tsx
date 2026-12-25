@@ -10,7 +10,8 @@ import { vnd } from '../../domain/money';
 import { dayLong, hm, partName } from '../../domain/time';
 import { Area, Badge, Button, Card, Choice, Countdown, H2, Input, Note, Screen, Sheet, Tick, useTick } from '../../ui/kit';
 import { StreetMap, placeName } from '../../ui/StreetMap';
-import { ItemList, PhotoField, PhotoView } from '../chung/chung';
+import { ItemList } from '../../ui/ItemList';
+import { PhotoField, PhotoView } from '../chung/chung';
 import { Buyers } from './Buyers';
 import { PriceBoard } from './PriceBoard';
 

@@ -4,8 +4,8 @@ import { type Admin, Fail, handle } from './core.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const url = env('SUPABASE_URL');
-// Khóa mới nằm trong SUPABASE_SECRET_KEYS và SUPABASE_PUBLISHABLE_KEYS (JSON); tên cũ chỉ để dự phòng.
-const pick = (json: string, old: string) => { try { return Object.values(JSON.parse(env(json)))[0] as string; } catch { return env(old); } };
+// Khóa mới nằm trong SUPABASE_SECRET_KEYS và SUPABASE_PUBLISHABLE_KEYS, dạng JSON {tên khóa: khóa}; tên cũ chỉ để dự phòng.
+const pick = (json: string, old: string): string => { try { const all = JSON.parse(env(json)); return all.default ?? Object.values(all)[0]; } catch { return env(old); } };
 const secret = pick('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 const publishable = pick('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
 const siteUrl = env('SITE_URL') || 'https://huynhnam2k8-commits.github.io/tuyen-pho-thanh-nien/';

@@ -79,6 +79,7 @@ const TEXT: Record<string, (d: any) => string> = {
   REAUTH_REQUIRED: () => 'Nhập lại mật khẩu và mã hai lớp để đổi tài khoản nhận phí.',
   BAD_BACKUP: () => 'Tệp này không phải bản sao lưu của web.',
   TOO_MANY: () => 'Gửi nhiều lần quá. Bạn thử lại sau nhé.',
+  NOT_CONFIGURED: () => 'Web chưa nối máy chủ. Người triển khai xem docs/HUONG_DAN_TRIEN_KHAI.md.',
   SESSION_EXPIRED: () => 'Phiên đăng nhập đã hết. Đăng nhập lại, đơn đang làm vẫn còn.',
   NOT_ALLOWED: () => 'Tài khoản này không làm được việc đó.',
   ORDER_NOT_FOUND: () => 'Không tìm thấy đơn này.',

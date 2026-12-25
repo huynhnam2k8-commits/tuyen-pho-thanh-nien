@@ -9,7 +9,8 @@ import { vnd } from '../../domain/money';
 import { dayShort, hm, hmDay, partWord } from '../../domain/time';
 import { Area, Badge, Button, Card, Chip, H2, LinkButton, Note, Rows, Screen, Sheet } from '../../ui/kit';
 import { StreetMap } from '../../ui/StreetMap';
-import { ItemList, OrderBadge, PhotoField, PhotoView, REASONS, REFUND_NAME, SlotLine, slotText } from '../chung/chung';
+import { ItemList } from '../../ui/ItemList';
+import { OrderBadge, PhotoField, PhotoView, REASONS, REFUND_NAME, SlotLine, slotText } from '../chung/chung';
 import { freeCarts, stallsOf } from '../dang-ky/ChonCho';
 
 const EVENTS: Record<string, string> = { 'order.submitted': 'Gửi đăng ký', 'order.approved': 'BQL duyệt', 'order.needs_fix': 'BQL trả lại để bổ sung', 'order.rejected': 'Chưa hợp lệ', 'order.expired': 'Hết giờ giữ xe', 'order.cancelled': 'Hủy', 'order.draft': 'Lấy lại xe sau khi hết giờ', 'order.awaiting_payment': 'Chờ đóng phí', 'booking.moved': 'BQL đổi chỗ', 'booking.cancelled': 'Hủy một lượt', 'refund.done': 'Đã hoàn phí' };

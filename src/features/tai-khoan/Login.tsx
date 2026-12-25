@@ -24,7 +24,7 @@ export function Component() {
     <Screen head={<header className="awning z-10 shrink-0 pt-[env(safe-area-inset-top)]"><div className="mx-auto flex max-w-md items-center gap-3 px-4 py-4"><Logo size={56} /><div><h1 className="text-title font-extrabold">Tuyến phố Thanh niên</h1><p className="text-sm">Trường Đại học Y Dược Cần Thơ</p></div></div></header>}>
       <div className="mx-auto max-w-md space-y-4 pt-3">
         <div className="relative mx-auto flex h-24 max-w-72 items-end justify-center gap-3" aria-hidden><div className="absolute inset-x-0 bottom-0 h-5 rounded-lg bg-road" />{[1, 2, 3].map((n) => <Cart key={n} n={n} state={n === 2 ? 'taken' : 'free'} className="relative h-20 pb-1" />)}</div>
-        {!configured && <Note tone="bad">Web chưa nối máy chủ. Người triển khai xem docs/HUONG_DAN_TRIEN_KHAI.md.</Note>}
+        {!configured && <Note tone="bad">{errorText(new AppError('NOT_CONFIGURED'))}</Note>}
         <Card><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <Input label="Tên viết tắt của đơn vị" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="SONGHAU" hint="BQL đăng nhập bằng email" required />
           <Input label="Mật khẩu" type={show ? 'text' : 'password'} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" required error={err} />

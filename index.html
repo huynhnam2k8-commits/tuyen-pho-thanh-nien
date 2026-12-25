@@ -11,7 +11,14 @@
     <title>Tuyến phố Thanh niên</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Khung hiện ngay trong lúc ứng dụng còn đang tải, React vẽ đè lên -->
+    <div id="root">
+      <header class="awning flex items-center gap-3 px-4 py-3">
+        <div class="min-w-0 flex-1"><p class="text-[21px] leading-tight font-extrabold">Tuyến phố Thanh niên</p><p class="text-note">Trường Đại học Y Dược Cần Thơ</p></div>
+        <a class="content-center text-sm font-semibold" href="%BASE_URL%dang-nhap/">Đăng nhập</a>
+      </header>
+      <div class="mx-auto max-w-[1120px] p-4 pt-6"><div class="skeleton h-72"></div></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

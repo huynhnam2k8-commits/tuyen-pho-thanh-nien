@@ -11,7 +11,8 @@ import { dayLong, dm, dow, hm, hmDay, partName, partWord } from '../../domain/ti
 import { Area, Badge, Button, Card, Chip, Choice, copyText, Empty, H2, Input, Note, Screen, Select, Sheet, toast } from '../../ui/kit';
 import { Cart } from '../../ui/Cart';
 import { PrintPage } from '../../ui/PrintPage';
-import { ItemList, LEVEL_NAME, PhotoField, Photos } from '../chung/chung';
+import { ItemList } from '../../ui/ItemList';
+import { LEVEL_NAME, PhotoField, Photos } from '../chung/chung';
 import { violationTone } from '../them/More';
 import { useCan, useParam } from './Shell';
 

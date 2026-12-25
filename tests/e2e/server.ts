@@ -2,6 +2,7 @@
 // trên Postgres thật, và phát dist/ như GitHub Pages. Chỉ dùng cho kiểm thử. Chạy: node tests/e2e/server.ts
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import pg from 'pg';
@@ -81,7 +82,7 @@ const signed = new Map<string, { bucket: string; path: string; until: number }>(
 const faults = { down: false, slow: 0 };   // bài thử bật để giả mất mạng, quá tải
 const api = createServer(async (q, r) => {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS' };
-  const send = (status: number, body?: unknown, type = 'application/json') => { r.writeHead(status, { ...cors, 'content-type': type }); r.end(body === undefined ? undefined : body instanceof Buffer ? body : JSON.stringify(body)); };
+  const send = (status: number, body?: unknown, type = 'application/json') => { const raw = body instanceof Buffer; r.writeHead(status, { ...cors, 'content-type': type, ...(body !== undefined && !raw && { 'content-encoding': 'gzip' }) }); r.end(body === undefined ? undefined : raw ? body : gzipSync(JSON.stringify(body))); };
   if (q.method === 'OPTIONS') return send(204);
   const u = new URL(q.url!, 'http://x'), p = decodeURIComponent(u.pathname), chunks: Buffer[] = [];
   for await (const c of q) chunks.push(c as Buffer);
@@ -192,7 +193,8 @@ const dist = new URL('../../dist/', import.meta.url).pathname;
 const web = createServer((q: IncomingMessage, r: ServerResponse) => {
   const p = decodeURIComponent(q.url!.split('?')[0]);
   const file = p.startsWith(site.base) ? dist + p.slice(site.base.length) : '';
-  const out = (status: number, f: string) => { r.writeHead(status, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }); r.end(readFileSync(f)); };
+  // GitHub Pages nén gzip cho tệp chữ
+  const out = (status: number, f: string) => { const zip = /html|js|css|json|svg|webmanifest/.test(extname(f)); r.writeHead(status, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'cache-control': 'max-age=600', ...(zip && { 'content-encoding': 'gzip' }) }); r.end(zip ? gzipSync(readFileSync(f)) : readFileSync(f)); };
   if (!file || p.includes('..')) { r.writeHead(404); return r.end(); }
   if (existsSync(file) && statSync(file).isDirectory()) { if (!p.endsWith('/')) { r.writeHead(301, { location: p + '/' }); return r.end(); } if (existsSync(file + 'index.html')) return out(200, file + 'index.html'); }
   else if (existsSync(file)) return out(200, file);

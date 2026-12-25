@@ -9,7 +9,7 @@ import { shortUnit } from '../../domain/text';
 import { dayLong, dayShort, dm, dow, hm, hmDay, isoDay, partName, partWord } from '../../domain/time';
 import { Area, Button, Card, Chip, Countdown, Empty, H2, LinkButton, Note, Screen, Sheet } from '../../ui/kit';
 import { StreetMap, placeName, type Stall } from '../../ui/StreetMap';
-import { ItemList } from '../chung/chung';
+import { ItemList } from '../../ui/ItemList';
 
 export function GuestHome() {
   const q = useRpc('get_public_today', undefined, { refetchInterval: 60_000 });
@@ -36,7 +36,7 @@ function Body({ d }: { d: PublicToday }) {
     <>
       {live ? <section>
         <div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{d.now ? 'Hôm nay bán gì' : 'Buổi kế tiếp'}</h2>{d.now && <span className="rounded-full bg-coral px-2.5 py-1 text-note font-semibold">Đang bán</span>}</div>
-        <p className="mb-2 flex items-center gap-1.5 text-sm">{live.part === 'S' ? <Sunrise size={18} aria-hidden /> : <Sunset size={18} aria-hidden />}<span className="num">{partName(live.part)} {dayLong(live.date)}, {hm(live.starts_at)} đến {hm(live.ends_at)}</span></p>
+        <p className="mb-2 flex items-center gap-1.5 text-sm">{live.part === 'S' ? <Sunrise size={18} aria-hidden /> : <Sunset size={18} aria-hidden />}<span className="num">{partName(live.part)} {dow(live.date)} {dm(live.date)}, {hm(live.starts_at)} đến {hm(live.ends_at)}</span></p>
         <StreetMap stalls={publicStalls(d, live)} flipped={d.flipped} onPick={(c) => live.slots.some((x) => x.cart === c) && setOpen(c)} />
         <p className="mt-2 text-center text-sm text-ink-2">{isToday || d.now ? 'Bấm vào xe để xem món và giá.' : 'Món và giá hiện vào đúng ngày bán.'}</p>
       </section> : <Card><Empty title="Hiện chưa có buổi bán nào">{d.registration ? `Các đơn vị đăng ký tuần ${d.registration.week_no} lúc ${hmDay(d.registration.open_at)}.` : 'Bạn quay lại sau nhé.'}</Empty></Card>}

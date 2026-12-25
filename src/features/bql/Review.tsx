@@ -8,7 +8,8 @@ import { vnd } from '../../domain/money';
 import { matchStatement, parseStatement } from '../../domain/statement';
 import { dm, fromLocalInput, hm, hmDay, toLocalInput } from '../../domain/time';
 import { Area, Badge, Button, Card, Chip, Choice, copyText, Empty, H2, Input, Note, Screen, Select, Sheet, toast } from '../../ui/kit';
-import { ItemList, OrderBadge, REASONS, slotText, Zoomable } from '../chung/chung';
+import { ItemList } from '../../ui/ItemList';
+import { OrderBadge, REASONS, slotText, Zoomable } from '../chung/chung';
 
 const WHY = ['short', 'wrong_text', 'blurry', 'not_receipt', 'reused', 'no_money', 'other'];
 
