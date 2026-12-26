@@ -12,7 +12,7 @@
 :root[data-phong="trung-thu"] { --sky: #F7F5FD; --head: #4F44A6; --head-ink: #FFFFFF; --scene: url("./phong/trung-thu.svg"); --scene-ink: #FFE9A6; --van: url("./phong/van-trung-thu.svg"); --treo: url("./phong/trung-thu-treo.svg"); --moc: url("./phong/trung-thu-moc.svg"); --sang: url("./phong/trung-thu-sang.svg"); --hat: url("./phong/hat-dom.svg"); --hat2: url("./phong/hat-sao.svg"); --bay: var(--nhay); --rai: 0.9; --co: 16px; --den: url("./phong/trung-thu-den.svg"); --net: #9C94E8; --den-dong: var(--lung); }
 :root[data-phong="hoa"] { --sky: #FFF6F8; --head: #F9A8BF; --scene: url("./phong/hoa.svg"); --scene-ink: #A3154A; --van: url("./phong/van-hoa.svg"); --moc: url("./phong/hoa-moc.svg"); --hat: url("./phong/hat-tim.svg"); --hat2: url("./phong/hat-tim-nhat.svg"); --bay: var(--len); --co: 13px; --den: url("./phong/hoa-den.svg"); --net: #FF9DBA; }
 :root[data-phong="doan"] { --head: #0B62F0; --head-ink: #FFFFFF; --scene: url("./phong/doan.svg"); --scene-ink: #0A4FC4; --van: url("./phong/van-doan.svg"); --treo: url("./phong/doan-treo.svg"); --troi: url("./phong/doan-troi.svg"); --lua: url("./phong/doan-lua.svg"); --hat: url("./phong/hat-bong-cam.svg"); --hat2: url("./phong/hat-bong-xanh.svg"); --bay: var(--len); --co: 24px; --goc-lua: 91%; --dua: 16deg; --den: url("./phong/doan-den.svg"); --den-dong: var(--lung); }
-:root[data-phong="le"] { --sky: #FFF9EC; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/le.svg"); --scene-ink: #B5121B; --van: url("./phong/van-le.svg"); --treo: url("./phong/le-treo.svg"); --moc: url("./phong/le-moc.svg"); --troi: url("./phong/le-troi.svg"); --hat: url("./phong/hat-sen.svg"); --hat2: url("./phong/hat-sen.svg"); --dua: 16deg; --nghieng: 1.2deg; --den: url("./phong/le-den.svg"); --net: #F0A83C; --moc-z: 2; }
+:root[data-phong="le"] { --sky: #FFF9EC; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/le.svg"); --scene-ink: #B5121B; --van: url("./phong/van-le.svg"); --treo: url("./phong/le-treo.svg"); --moc: url("./phong/le-moc.svg"); --troi: url("./phong/le-troi.svg"); --hat: url("./phong/hat-sen.svg"); --hat2: url("./phong/hat-sen.svg"); --dua: 16deg; --nghieng: 1.2deg; --den: url("./phong/le-den.svg"); --net: #F0A83C; --moc-z: 2; --hat-z: 3; }
 
 /* Ba kiểu hạt bay, đi theo gió từ trái sang phải. Kiểu nào cũng xong trong 5 giây kể từ lúc mở trang. Pháo hoa ở cuối tệp */
 :root {
@@ -23,8 +23,8 @@
 }
 
 /* Tranh nối liền hai mép nên màn rộng cỡ nào cũng kín, điện thoại thấy phần giữa */
-.scene { position: relative; isolation: isolate; min-height: clamp(140px, 17vw, 230px); padding: 26px 16px 8px; background: var(--scene) 50% 100% / auto 100% repeat-x; }
-.scene p { position: relative; z-index: 4; max-width: 9.5rem; margin: 0 auto; color: var(--scene-ink); font-size: 1.25rem; line-height: 1.25; font-weight: 800; text-align: center; text-wrap: balance; animation: chu 500ms var(--ease) backwards; }
+.scene { position: relative; min-height: clamp(140px, 17vw, 230px); padding: 26px 16px 8px; background: var(--scene) 50% 100% / auto 100% repeat-x; }
+.scene p { position: relative; max-width: 9.5rem; margin: 0 auto; color: var(--scene-ink); font-size: 1.25rem; line-height: 1.25; font-weight: 800; text-align: center; text-wrap: balance; animation: chu 500ms var(--ease) backwards; }
 @media (min-width: 64rem) { .scene { padding-top: 40px; --to: 1.6; } .scene p { max-width: 16rem; font-size: 1.875rem; } }
 main:has(> .scene) { background: var(--van); }
 
@@ -39,7 +39,7 @@ main:has(> .scene) { background: var(--van); }
 .scene[data-luc="toi"] { --scene-ink: #FFFAE8; }
 
 /* Gió thổi qua phố: mở trang hoặc chạm vào tranh thì thổi một cơn khoảng 5 giây rồi lặng. Các lớp cùng khung với tranh nền */
-.gio { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+.gio { position: absolute; inset: 0; isolation: isolate; overflow: clip; pointer-events: none; }
 .gio > i { position: absolute; inset: 0 -24px; background: 50% 100% / auto 100% repeat-x; }
 .gio > .treo { background-image: var(--treo); transform-origin: 50% var(--goc-treo, 0%); --k: var(--dua, 5deg); }
 .gio > .moc { background-image: var(--moc); transform-origin: 50% 100%; --k: calc(var(--nghieng, 2.4deg) * -1); }
