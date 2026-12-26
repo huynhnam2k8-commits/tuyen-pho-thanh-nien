@@ -26,8 +26,8 @@ export function Component() {
       <div className="mx-auto max-w-md">{sent ? <Card><Empty title="Đã gửi yêu cầu" action={<LinkButton look="plain" to="/">Về trang chính</LinkButton>}>BQL duyệt xong sẽ nhắn liên kết kích hoạt qua Zalo {f.contact_phone}. Liên kết có hạn 48 giờ.</Empty></Card> : (
         <Card><form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); send(); }}>
           <p>Mỗi đơn vị có đúng một tài khoản. Câu lạc bộ, đội, nhóm, chi hội sinh viên đều gửi được.</p>
-          <Input label="Tên đầy đủ của đơn vị" value={f.name} onChange={set('name')} error={err.name} placeholder="Chi hội SV Sông Hậu" />
-          <Input label="Tên viết tắt đề nghị" value={f.code} onChange={set('code')} error={err.code} hint="Dùng để đăng nhập và ghi nội dung chuyển khoản" placeholder="SONGHAU" />
+          <Input label="Tên đầy đủ của đơn vị" value={f.name} onChange={set('name')} error={err.name} placeholder="Ví dụ: Chi hội SV Sông Hậu" />
+          <Input label="Tên viết tắt đề nghị" value={f.code} onChange={set('code')} error={err.code} hint="Dùng để đăng nhập và ghi nội dung chuyển khoản" placeholder="Ví dụ: SONGHAU" />
           <Input label="Người phụ trách" value={f.contact_name} onChange={set('contact_name')} error={err.contact_name} autoComplete="name" />
           <Input label="Số Zalo" value={f.contact_phone} onChange={set('contact_phone')} error={err.contact_phone} inputMode="tel" autoComplete="tel" />
           <div aria-hidden className="absolute -left-[9999px]"><label>Trang web<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} /></label></div>

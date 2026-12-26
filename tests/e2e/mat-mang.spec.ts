@@ -94,7 +94,7 @@ test('Dự án máy chủ tạm dừng: khách và đơn vị thấy "Web đang 
   for (const p of [page, u]) await p.route('http://127.0.0.1:54329/**', (r) => r.fulfill({ status: 540, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"Project paused"}' }));
   await page.goto(''); await expect(page.getByText('Web đang tạm nghỉ')).toBeVisible();
   await u.reload(); await expect(u.getByText('Web đang tạm nghỉ')).toBeVisible();
-  await expect(u.getByText('qua số 0900 000 000')).toBeVisible();        // số BQL nhớ từ lần vào trước
+  await expect(u.locator('a[href="tel:0900000000"]')).toBeVisible();   // số BQL nhớ từ lần vào trước, bấm là gọi
   await u.unroute('http://127.0.0.1:54329/**');
   await u.getByRole('button', { name: 'Thử lại' }).click();
   await expect(u.getByText('D014').first()).toBeVisible();

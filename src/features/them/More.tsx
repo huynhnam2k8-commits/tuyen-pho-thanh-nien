@@ -48,7 +48,7 @@ export function UnitInfo() {
   const [name, setName] = useState(u.contact_name ?? ''), [phone, setPhone] = useState(u.contact_phone ?? '');
   return (
     <Screen title="Thông tin đơn vị" back="/them"><div className="mx-auto max-w-md space-y-4">
-      <Card><Rows items={[['Tên đầy đủ', u.name], ['Tên viết tắt', u.code]]} /><p className="mt-2 text-sm text-ink-2">Muốn đổi hai mục này, đơn vị nhắn BQL.</p></Card>
+      <Card><Rows items={[['Tên đầy đủ', u.name], ['Tên viết tắt', u.code]]} /><p className="mt-2 text-sm text-ink-2">Muốn đổi hai mục này, đơn vị bấm Nhắn BQL ở mục <Link to="/don/yeu-cau" className="font-semibold text-blue-deep underline">Yêu cầu</Link>.</p></Card>
       <Card><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void act.run(() => call('update_contact', { p_name: name, p_phone: phone }), 'Đã lưu'); }}><H2>Người phụ trách</H2><Input label="Họ tên" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /><Input label="Số Zalo" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" /><Button type="submit" wide busy={act.busy && 'Đang lưu…'}>Lưu</Button></form></Card>
     </div></Screen>
   );

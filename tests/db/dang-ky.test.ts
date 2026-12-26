@@ -19,6 +19,13 @@ const slot = (d: number, p: 'S' | 'C', cart: number) => ({ session_id: w.s(d, p)
 const status = async (id: string) => (await db.sql('select status from public.orders where id = $1', [id]))[0].status;
 
 describe('giờ mở và đóng', () => {
+  test('trang chính biết giờ mở và lệ phí của đợt sắp tới; chạy lại tệp thêm lệ phí thì hàm vẫn vậy', async () => {
+    const body = async () => (await db.sql(`select pg_get_functiondef('public.get_public_today()'::regprocedure) as d`))[0].d, before = await body();
+    const { registration: r } = await db.rpc(null, 'get_public_today');
+    expect([r.week_no, r.fee, Date.parse(r.open_at), Date.parse(r.close_at)]).toEqual([79, 25000, Date.parse(`${FRI}T13:00+07:00`), Date.parse(`${FRI}T17:00+07:00`)]);
+    await db.sql(readFileSync('supabase/migrations/20261226000050_le_phi_trang_chinh.sql', 'utf8'));
+    expect(await body()).toBe(before);
+  });
   test('chưa tới 13h00 thì chưa giữ được, đúng 13h00 thì được', async () => {
     expect(await fails(db.rpc(A, 'hold_slots', { p_week: w.id, p_slots: [slot(0, 'S', 1)] }))).toBe('NOT_OPEN_YET');
     await db.clock(`${FRI} 13:00+07`);

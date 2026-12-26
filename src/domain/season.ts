@@ -21,3 +21,20 @@ export function seasonOf(date: string, lunar = LUNAR): [string, string] {
   if (near('11-20', 3, 0)) return ['hoa', 'Mừng ngày Nhà giáo Việt Nam'];
   return [['xuan', 'ha', 'thu', 'dong'][Math.floor(((+md.slice(0, 2) + 10) % 12) / 3)], ''];   // xuân từ tháng 2, hạ từ tháng 5, thu từ tháng 8, đông từ tháng 11
 }
+
+// Giờ, màu trời phía trên, màu sát đất, độ sáng của đèn đêm. Ở Cần Thơ mặt trời mọc và lặn quanh 6h và 18h cả năm nên một bảng là đủ.
+const LIGHT: [number, string, string, number][] = [[0, '#4650A6', '#7A7FC8', 1], [5, '#4650A6', '#7A7FC8', 1], [5.75, '#A595D8', '#FFB3A4', 0.3], [6.5, '#FFDCE6', '#FFD6BE', 0], [8, '#FFFFFF', '#FFFFFF', 0], [15.5, '#FFFFFF', '#FFFFFF', 0], [17, '#FFDADF', '#FFCBA0', 0], [17.75, '#EBA6BE', '#FFA27C', 0.15], [18.3, '#8474C2', '#D790AE', 0.6], [19, '#4650A6', '#7A7FC8', 1], [24, '#4650A6', '#7A7FC8', 1]];
+const NIGHT: Record<string, [string, string, number]> = { noel: ['#6E5486', '#B88A84', 1], tet: ['#B0647C', '#D29C9C', 0.3] };   // trong nhà và nền đỏ: đêm ấm hơn, dùng từ khi đèn sáng tới mức này
+
+/** Ánh sáng của tranh lúc mấy giờ (từ 0 tới dưới 24): màu phủ phía trên, phía dưới và độ sáng của đèn. Pháo hoa và trung thu vốn vẽ ban đêm nên đèn luôn sáng, không phủ gì. */
+export function lightOf(name: string, hour: number) {
+  if (name === 'nam-moi' || name === 'trung-thu') return { tren: 'transparent', duoi: 'transparent', den: 1 };
+  const i = LIGHT.findIndex(([h]) => h > hour), from = LIGHT[i - 1], to = LIGHT[i], p = (hour - from[0]) / (to[0] - from[0]);
+  // Lớp phủ thường, không dùng mix-blend-mode vì WebKit có lúc bỏ qua và che mất tranh. Chỗ trắng ra đúng màu trong bảng, chỗ tối chỉ ngả theo
+  const veil = (k: 1 | 2) => {
+    const [a, b] = [from, to].map((r) => { const own = NIGHT[name], hex = own && r[3] >= own[2] ? String(own[k - 1]) : r[k]; return [1, 3, 5].map((j) => parseInt(hex.slice(j, j + 2), 16)); });
+    const c = a.map((v, j) => v + (b[j] - v) * p), low = Math.min(...c), alpha = 1 - low / 255;
+    return `rgb(${c.map((v) => Math.round(alpha && (v - low) / alpha)).join(' ')} / ${alpha.toFixed(3)})`;
+  };
+  return { tren: veil(1), duoi: veil(2), den: from[3] + (to[3] - from[3]) * p };
+}

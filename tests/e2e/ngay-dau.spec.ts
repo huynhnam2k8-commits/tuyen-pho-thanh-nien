@@ -24,7 +24,11 @@ test('Cơ sở dữ liệu trống: tạo quản trị, mở hết các trang, m
   await a.getByRole('button', { name: /Chép khóa để nhập tay/ }).click();
   await a.getByLabel('Mã 6 số trong ứng dụng').fill(totp(await a.evaluate(() => navigator.clipboard.readText())));
   await a.getByRole('button', { name: 'Xác nhận' }).click();
-  await expect(a.getByText('Chưa có tài khoản nhận lệ phí nên các đơn vị chưa đăng ký được.')).toBeVisible();
+  await expect(a.getByRole('heading', { name: 'Cần làm trước khi mở đăng ký' })).toBeVisible();
+  await expect(a.getByText('Xong 0/6')).toBeVisible();
+  const todo = a.locator('main').getByRole('link', { name: /Tài khoản nhận lệ phí|Liên hệ BQL|Ít nhất một đơn vị đã kích hoạt|Nội quy chung|Quy trình đăng ký|Quy trình một buổi bán/ });
+  await expect(todo).toHaveCount(6);
+  for (const [i, to] of [/nhom=tai-khoan/, /nhom=lien-he/, /don-vi/, /nhom=van-ban/, /nhom=van-ban/, /nhom=van-ban/].entries()) await expect(todo.nth(i)).toHaveAttribute('href', to);
   const whole = async (p: typeof a, path: string) => {
     await p.goto(path);
     await expect(p.getByRole('status', { name: /Đang tải/ })).toHaveCount(0);
@@ -48,6 +52,13 @@ test('Cơ sở dữ liệu trống: tạo quản trị, mở hết các trang, m
   await u.getByRole('button', { name: 'Lưu và đăng nhập' }).click();
   await expect(u).not.toHaveURL(/kich-hoat/);
   for (const x of ['', 'dang-ky', 'don', 'don/yeu-cau', 'buoi-ban', 'them', 'them/thong-bao', 'them/don-vi', 'them/chap-hanh', 'them/mat-khau', 'noi-quy', 'quy-trinh', 'quyen-rieng-tu']) await whole(u, x);
+  // Làm tới đâu thẻ của quản trị bớt tới đó, đủ cả thì tự mất
+  await a.goto('bql');
+  await expect(a.getByText('Xong 1/6')).toBeVisible();
+  await sql(`update public.settings set contact_phone = '0900 000 000'`);
+  await a.reload();
+  await expect(a.getByText('Xong 2/6')).toBeVisible();
+  await expect(todo.filter({ hasText: 'Liên hệ BQL' })).toHaveCount(0);
   const g = await device(browser, page);
   for (const x of ['', 'xe/3/', 'noi-quy/', 'quy-trinh/', 'quyen-rieng-tu/', 'dang-nhap/', 'xin-mo-tai-khoan/']) await whole(g, x);
   for (const p of [a, u, g]) { clean(p); await p.context().close(); }

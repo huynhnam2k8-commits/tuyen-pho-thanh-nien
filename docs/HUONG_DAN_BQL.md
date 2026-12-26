@@ -2,7 +2,7 @@
 
 Việc của từng ngày, từ thứ Sáu tới thứ Bảy tuần sau. Tên nút và tên mục ghi *nghiêng*. Mọi giờ dưới đây là giá trị ban đầu, quản trị đổi được trong *Thiết lập*.
 
-Mở web, mục *Hôm nay* gom sẵn việc đang chờ bạn. Bấm vào ô là tới đúng chỗ. Không có ô nào thì ghi "Xong hết rồi".
+Mở web, mục *Hôm nay* gom sẵn việc đang chờ bạn. Bấm vào ô là tới đúng chỗ. Không có ô nào thì ghi "Xong hết rồi". Riêng quản trị còn thấy thẻ *Cần làm trước khi mở đăng ký* cho tới khi có đủ tài khoản nhận lệ phí, liên hệ BQL, đơn vị đã kích hoạt, nội quy và hai quy trình.
 
 ## Ai làm gì
 

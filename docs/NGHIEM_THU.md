@@ -4,7 +4,7 @@ Ngày 25/12/2026. Máy thử là Postgres thật cộng một máy chủ giả l
 
 Cột "Kết quả": Đạt là đã chạy trên máy thử. Còn lại ghi rõ phần chưa làm được.
 
-Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 212 bài luật và cơ sở dữ liệu, 92 bài trình duyệt (46 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng. GitHub chạy lại hết các bài này trước mỗi lần đăng.
+Chạy lại toàn bộ: `npm run check`, `npm test`, `npm run build`, `npm run test:e2e`. Kết quả lần cuối: 214 bài luật và cơ sở dữ liệu, 104 bài trình duyệt (52 bài, mỗi bài hai cỡ màn hình), không bài nào hỏng. GitHub chạy lại hết các bài này trước mỗi lần đăng.
 
 ## Trên Supabase và GitHub Pages thật
 
@@ -120,6 +120,20 @@ LCP nằm sát mức. Đo bằng cách bóp mạng và CPU thật thay cho mô p
 | Nhúng web vào khung, lỗi Content-Security-Policy | Đạt |
 | Đăng xuất không đụng phiên web khác | Đạt phía web này. Chiều ngược lại tùy web kia |
 | Ảnh sạch EXIF và GPS | Đạt |
+
+## Bổ sung ngày 26/12/2026, phần 1
+
+| Mục | Kết quả |
+|---|---|
+| Thẻ đăng ký trên trang chính lúc chưa mở, đang mở, đã đóng; để yên qua 13h00 và 17h00 tự đổi | Đạt |
+| Khách bấm *Đăng ký xe*, đăng nhập xong vào đúng trang đăng ký | Đạt |
+| Bấm sáu xe trống, xe đang sửa, buổi khóa; mở và đóng bằng bàn phím | Đạt. Đóng xong con trỏ về lại đúng xe vừa bấm |
+| Mở thẳng `/noi-quy` ở thẻ mới, bấm *Quay lại* | Đạt, về trang chính |
+| Rộng 360, 375, 500, 1440px | Đạt. Rộng 375, cao 667 thì thấy trọn hàng xe đầu và phần biển số của hàng thứ hai |
+| Chiếc xe mới ở sơ đồ, đăng nhập, màn trống, thẻ buổi bán, 9 bước | Đạt trên Chrome và WebKit của Linux |
+| Câu nhắn BQL kèm số bấm được, chưa có liên hệ thì đổi câu | Đạt |
+| Lời chúc trong tranh đọc rõ ở mọi giờ | Đạt, tương phản thấp nhất 3,2 với chữ đậm cỡ 20px (chuẩn cần 3) |
+| iPhone thật, trình duyệt trong Zalo | **Chưa thử** |
 
 ## Giao diện và hiệu suất
 

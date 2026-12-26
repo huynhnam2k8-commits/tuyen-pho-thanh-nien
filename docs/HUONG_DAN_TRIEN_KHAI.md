@@ -21,7 +21,7 @@ Làm cho từng dự án. Chọn một trong hai cách, đừng làm cả hai.
 Cách A, chỉ cần trình duyệt:
 
 1. Mở *SQL Editor*, *New query*.
-2. Mở lần lượt bảy tệp trong `supabase/migrations`, đúng thứ tự số từ `20261225000100` tới `20261225000700`. Mỗi tệp: chép hết, dán, bấm *Run*, thấy *Success* mới sang tệp sau. Supabase hỏi lại vì tệp có lệnh xóa hoặc sửa bảng thì đồng ý chạy: dự án đang trống, không mất gì.
+2. Mở lần lượt tám tệp trong `supabase/migrations`, đúng thứ tự số từ `20261225000100` tới `20261226000050`. Mỗi tệp: chép hết, dán, bấm *Run*, thấy *Success* mới sang tệp sau. Supabase hỏi lại vì tệp có lệnh xóa hoặc sửa bảng thì đồng ý chạy: dự án đang trống, không mất gì. Dự án đã chạy từ trước thì chỉ chạy những tệp chưa chạy, và chạy trước khi đẩy mã mới.
 
 Cách B, có máy cài Node: trong thư mục mã, chạy `npx supabase login`, `npx supabase link --project-ref <mã dự án>`, rồi `npx supabase db push`.
 

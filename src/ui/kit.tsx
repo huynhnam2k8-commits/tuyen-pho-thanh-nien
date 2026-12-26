@@ -1,8 +1,10 @@
-import { Check as CheckIcon, ChevronLeft, CircleAlert, RotateCw, X, type LucideIcon } from 'lucide-react';
+import { Check as CheckIcon, ChevronLeft, CircleAlert, Mail, MessageCircle, Phone, RotateCw, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { now } from '../data/clock';
+import { lastContact } from '../data/lien-he';
+import type { Contact } from '../data/types';
 import { left } from '../domain/time';
 import { Cart } from './Cart';
 import { Scene } from './Scene';
@@ -68,7 +70,7 @@ export function Chip({ on, tone, className = '', ...p }: ComponentProps<'button'
 }
 
 /* ---------- Ô nhập ---------- */
-const box = 'w-full min-h-12 rounded-btn border-[1.5px] border-line bg-card px-3.5 py-2.5 text-base outline-none focus:border-blue aria-[invalid=true]:border-red placeholder:text-ink-2';
+const box = 'w-full min-h-12 rounded-btn border-[1.5px] border-line bg-card px-3.5 py-2.5 text-base outline-none focus:border-blue aria-[invalid=true]:border-red placeholder:text-ink-2/80';
 type FieldProps = { label: ReactNode; hint?: ReactNode; error?: string | false | null; hideLabel?: boolean };
 function useField({ hint, error }: FieldProps) {
   const id = useId();
@@ -131,9 +133,10 @@ function useFoot(on: boolean) {
 /* ---------- Tấm kéo lên. <dialog> tự giữ focus, đóng bằng Esc và nút Quay lại của Android.
    React cho sự kiện cancel nổi lên cả tấm mẹ, phải chặn để Esc chỉ đóng tấm trên cùng ---------- */
 const modals: HTMLElement[] = [];
-/** Mở <dialog> khi hiện ra, đóng khi gỡ. Hộp thoại khóa mọi thứ bên ngoài nên thông báo nhỏ phải dời vào trong hộp thoại trên cùng. */
+/** Mở <dialog> khi hiện ra, đóng khi gỡ. Hộp thoại khóa mọi thứ bên ngoài nên thông báo nhỏ phải dời vào trong hộp thoại trên cùng.
+    Dùng useLayoutEffect để đóng trước khi gỡ khỏi trang, có vậy trình duyệt mới trả con trỏ bàn phím về đúng nút vừa bấm. */
 export function useModal(ref: RefObject<HTMLDialogElement | null>) {
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); modals.push(d); setToasts([...toasts]); return () => { modals.splice(modals.indexOf(d), 1); setToasts([...toasts]); d.close(); }; }, []);
+  useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); modals.push(d); setToasts([...toasts]); return () => { modals.splice(modals.indexOf(d), 1); setToasts([...toasts]); d.close(); }; }, []);
 }
 export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -179,7 +182,7 @@ export function Toasts() {
     <div ref={ref} popover="manual" role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-auto bottom-[calc(66px+var(--foot,0px)+env(safe-area-inset-bottom))] m-0 mx-auto w-full max-w-md space-y-2 bg-transparent px-4 lg:bottom-2">
       {list.map((t) => (
         <div key={t.id} className={`noi flex items-center gap-2 rounded-btn py-1.5 pr-1.5 pl-4 text-sm font-semibold ${t.bad ? 'bg-bad text-bad-ink outline-2 outline-red' : 'bg-ink text-white'}`}>
-          <span className="min-w-0 flex-1 py-1.5">{t.text}</span>
+          <span className="min-w-0 flex-1 py-1.5"><Say>{t.text}</Say></span>
           {t.undo && <button type="button" className="pointer-events-auto min-h-11 px-2 text-sun underline" onClick={() => { t.undo!(); setToasts(toasts.filter((x) => x.id !== t.id)); }}>Hoàn tác</button>}
           <button type="button" aria-label="Ẩn" className="pointer-events-auto grid size-11 place-items-center" onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}><X size={18} aria-hidden /></button>
         </div>
@@ -190,30 +193,56 @@ export async function copyText(text: string, done = 'Đã chép') {
   try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('Máy không cho chép tự động. Bạn giữ tay vào chữ để chép nhé.', { bad: true }); }
 }
 
+/* ---------- Liên hệ BQL ---------- */
+const digits = (s: string) => s.replace(/[^\d+]/g, '');
+const zaloUrl = (s: string) => (digits(s).length >= 9 ? `https://zalo.me/${digits(s).replace(/^\+/, '')}` : undefined);
+const out = { target: '_blank', rel: 'noopener noreferrer' } as const;
+/** Số điện thoại, Zalo, email của BQL, bấm là gọi hoặc nhắn được. Zalo ghi bằng chữ, không phải số, thì chỉ hiện chữ */
+export function ContactLinks({ c, className = '' }: { c: Contact; className?: string }) {
+  const row = 'inline-flex min-h-11 items-center gap-2 font-semibold', z = c.zalo && zaloUrl(c.zalo);
+  return (
+    <div className={`flex flex-wrap gap-x-5 ${className}`}>
+      {c.zalo && (z ? <a className={`${row} text-blue-deep`} href={z} {...out}><MessageCircle size={18} aria-hidden />Zalo {c.zalo}</a> : <span className={row}><MessageCircle size={18} aria-hidden />Zalo {c.zalo}</span>)}
+      {c.phone && <a className={`${row} text-blue-deep`} href={`tel:${digits(c.phone)}`}><Phone size={18} aria-hidden />{c.phone}</a>}
+      {c.email && <a className={`${row} [overflow-wrap:anywhere] text-blue-deep`} href={`mailto:${c.email}`}><Mail size={18} aria-hidden />{c.email}</a>}
+    </div>
+  );
+}
+/** Câu báo có số của BQL (xem askBql) thì bấm vào số là nhắn hoặc gọi được */
+function Say({ children }: { children: string }) {
+  const c = lastContact(), n = c?.zalo || c?.phone, at = n ? children.indexOf(n) : -1;
+  if (!n || at < 0) return children;
+  return <>{children.slice(0, at)}<a className="pointer-events-auto underline" href={(c.zalo && zaloUrl(c.zalo)) ?? `tel:${digits(n)}`} {...out}>{n}</a>{children.slice(at + n.length)}</>;
+}
+
 /* ---------- Trống, tải, lỗi ---------- */
 export const Skeleton = ({ rows = 3, className = 'h-20' }: { rows?: number; className?: string }) => (
   <div role="status" aria-busy="true" aria-label="Đang tải" className="space-y-3">{Array.from({ length: rows }, (_, i) => <div key={i} className={`skeleton ${className}`} />)}</div>
 );
 export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
   <div className="mx-auto flex max-w-sm flex-col items-center px-4 py-8 text-center">
-    <div className="relative mb-3 w-full max-w-60"><div className="absolute inset-x-0 bottom-0 h-5 rounded-lg bg-road" /><Cart n={0} state="free" className="roll-in relative mx-auto h-24 pb-1.5 [&_text]:hidden" /></div>
+    <div className="relative mb-3 w-full max-w-60"><div className="absolute inset-x-0 bottom-0 ke h-5 rounded-lg bg-road" /><Cart n={0} state="free" that className="relative mx-auto h-24 pb-1.5" /></div>
     <p className="text-lg font-semibold">{title}</p>{children && <div className="mt-1 text-ink-2">{children}</div>}{action && <div className="mt-4">{action}</div>}
   </div>
 );
 export const Failed = ({ message, onRetry }: { message: string; onRetry?: () => void }) => (
-  <div role="alert" className="flex flex-col items-start gap-3 rounded-card bg-bad p-4 text-bad-ink"><p className="font-semibold">{message}</p>{onRetry && <Button look="plain" small icon={RotateCw} onClick={onRetry}>Thử lại</Button>}</div>
+  <div role="alert" className="flex flex-col items-start gap-3 rounded-card bg-bad p-4 text-bad-ink"><p className="font-semibold"><Say>{message}</Say></p>{onRetry && <Button look="plain" small icon={RotateCw} onClick={onRetry}>Thử lại</Button>}</div>
 );
 
 /* ---------- Khung màn hình ---------- */
+const SITE = 'Tuyến phố Thanh niên';
 export function Screen({ title, sub, back, right, footer, head, children, wide }: { title?: ReactNode; sub?: ReactNode; back?: string | true; right?: ReactNode; footer?: ReactNode; head?: ReactNode; children: ReactNode; wide?: boolean }) {
-  const go = useNavigate();
+  const go = useNavigate(), at = useLocation();
+  // Mở thẳng từ mã QR hay liên kết Zalo thì phía trước không có trang nào của web, lùi một bước là ra khỏi web
+  const leave = () => { nav.huong = 'lui'; if (back !== true) void go(back!); else if (at.key === 'default') void go('/'); else void go(-1); };
+  useEffect(() => { document.title = typeof title === 'string' && title !== SITE ? `${title} | ${SITE}` : SITE; }, [title]);
   const width = wide ? 'max-w-[1400px]' : 'max-w-[1120px]', foot = useFoot(!!footer);
   return (
     <div className="flex h-full min-h-0 flex-col big:block big:overflow-y-auto">
       {head ?? (
         <header className="z-10 shrink-0 border-b border-line bg-card pt-[env(safe-area-inset-top)]">
           <div className={`mx-auto flex min-h-14 flex-wrap items-center gap-x-1 px-2 ${width}`}>
-            {back ? <IconButton icon={ChevronLeft} label="Quay lại" onClick={() => { nav.huong = 'lui'; if (back === true) go(-1); else void go(back); }} /> : <span className="w-2" />}
+            {back ? <IconButton icon={ChevronLeft} label="Quay lại" onClick={leave} /> : <span className="w-2" />}
             <div className="min-w-0 flex-[1_1_8rem] py-1.5"><h1 className={`leading-tight font-semibold ${sub ? 'text-lg' : 'text-[1.25rem]'}`}>{title}</h1>{sub && <p className="text-note leading-tight text-ink-2">{sub}</p>}</div>
             {right}
           </div>

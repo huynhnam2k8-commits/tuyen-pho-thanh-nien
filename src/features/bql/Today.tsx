@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Load, useAct, useMe, useRpc } from '../../app/query';
 import { now } from '../../data/clock';
+import { canReach } from '../../data/lien-he';
 import { usePhotoSlot, useUploading } from '../../data/photo';
 import { call } from '../../data/repository';
-import type { FieldTask, StaffToday } from '../../data/types';
+import type { DocKind, FieldTask, StaffToday } from '../../data/types';
 import { holidayOf } from '../../domain/holiday';
 import { addDays, dm, dow, fromLocalInput, hm, hmDay, isoDay, partWord, toLocalInput } from '../../domain/time';
 import { PHASE_NAME, weekPhase } from '../../domain/week';
@@ -17,7 +18,7 @@ import { MessageSheet } from './Messages';
 
 export function Component() {
   const { data: me } = useMe(), q = useRpc('get_staff_today', undefined, { refetchInterval: 30_000 });
-  return <Screen head={<div className="lg:hidden"><HomeHead me={me!} /></div>} wide><div className="lop space-y-5 pt-1"><h1 className="hidden text-title font-extrabold lg:block">Hôm nay</h1><Load q={q} rows={4}>{(d) => <Body d={d} />}</Load></div></Screen>;
+  return <Screen title="Hôm nay" head={<div className="lg:hidden"><HomeHead me={me!} /></div>} wide><div className="lop space-y-5 pt-1"><h1 className="hidden text-title font-extrabold lg:block">Hôm nay</h1><Load q={q} rows={4}>{(d) => <Body d={d} />}</Load></div></Screen>;
 }
 function Body({ d }: { d: StaffToday }) {
   const act = useAct(), can = useCan(), t = now();
@@ -31,7 +32,7 @@ function Body({ d }: { d: StaffToday }) {
   return (
     <div className="lop space-y-5 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-6 lg:space-y-0">
       <div className="lop space-y-5">
-        {d.no_account && <Note tone="bad"><b>Chưa có tài khoản nhận lệ phí nên các đơn vị chưa đăng ký được.</b> <Link to="/bql/thiet-lap?nhom=tai-khoan">Mở Thiết lập để khai</Link></Note>}
+        {can('admin') && <Setup noAccount={!!d.no_account} />}
         {d.purge && <Note>Thông tin người mua của {d.purge.name} sẽ xóa lúc {hmDay(d.purge.at)}. Cần thì xuất danh sách trước.</Note>}
         {d.offers.map((o) => <Note key={o.id} tone="wait">{o.from} nhờ bạn trực thay: {SHIFT_NAME[o.position]}, {hmDay(o.starts_at)}. <Button small className="mt-2" busy={act.busy && '…'} onClick={() => act.run(() => call('accept_shift', { p_shift: o.id }), 'Đã nhận ca')}>Nhận ca này</Button></Note>)}
         {can('map') && <Holidays d={d} />}
@@ -48,6 +49,24 @@ function Body({ d }: { d: StaffToday }) {
       {task && <TaskSheet x={task === 'new' ? null : task} staff={d.staff} onClose={() => setTask(null)} />}
       {msg && <MessageSheet onClose={() => setMsg(false)} />}
     </div>
+  );
+}
+/** Mấy thứ thiếu là đơn vị không đăng ký được hoặc không biết hỏi ai. Chỉ quản trị thấy, đủ hết thì thẻ tự mất */
+function Setup({ noAccount }: { noAccount: boolean }) {
+  const { data: me } = useMe(), s = useRpc('get_settings', undefined, { staleTime: 60_000 }), u = useRpc('get_units', undefined, { staleTime: 60_000 });
+  if (!me || !s.data || !u.data) return null;
+  const no = (k: DocKind) => !s.data.documents.some((x) => x.kind === k && x.status !== 'retired'), all: [boolean, string, string, string][] = [
+    [noAccount, 'Tài khoản nhận lệ phí', 'Chưa có thì các đơn vị chưa đăng ký được', 'thiet-lap?nhom=tai-khoan'],
+    [!canReach(me.contact), 'Liên hệ BQL', 'Để đơn vị quên mật khẩu còn biết nhắn ai', 'thiet-lap?nhom=lien-he'],
+    [!u.data.some((x) => x.activated), 'Ít nhất một đơn vị đã kích hoạt', 'Thêm đơn vị rồi gửi liên kết kích hoạt', 'don-vi'],
+    [no('noi_quy'), 'Nội quy chung', 'Đơn vị phải đọc và đồng ý trước khi gửi đơn', 'thiet-lap?nhom=van-ban'],
+    [no('quy_trinh_dang_ky'), 'Quy trình đăng ký', 'Trang chính đang mời đơn vị xem trang này', 'thiet-lap?nhom=van-ban'],
+    [no('quy_trinh_gian_hang'), 'Quy trình một buổi bán', 'Nhận xe, bày hàng, báo cáo cuối buổi', 'thiet-lap?nhom=van-ban'],
+  ];
+  const left = all.filter((x) => x[0]);
+  return !!left.length && (
+    <Card className="border-red py-3"><H2 right={<span className="num whitespace-nowrap text-sm font-semibold text-ink-2">Xong {all.length - left.length}/{all.length}</span>}>Cần làm trước khi mở đăng ký</H2>
+      <ul className="divide-y divide-line">{left.map(([, name, why, to]) => <li key={name}><Link to={`/bql/${to}`} className="flex min-h-12 items-center gap-2 py-2"><span className="flex-1"><b className="block font-semibold">{name}</b><span className="text-sm text-ink-2">{why}</span></span><ChevronRight size={20} aria-hidden /></Link></li>)}</ul></Card>
   );
 }
 /** Ngày bán rơi vào ngày lễ mà chưa khóa buổi: nhắc BQL quyết, web không tự khóa. Chọn Vẫn bán thì máy này thôi nhắc */

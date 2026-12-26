@@ -99,15 +99,27 @@
   /* Mái hiên: mép dưới của đầu trang vàng */
   .awning { position: relative; background: var(--head); color: var(--head-ink); }
   .awning :focus-visible { outline-color: currentColor; }
-  .awning::after { content: ""; position: absolute; inset: 100% 0 auto; height: 11px; background: radial-gradient(circle at 12px 0, var(--head) 11px, transparent 11.5px) 0 0 / 24px 11px repeat-x; pointer-events: none; transform-origin: 0 0; animation: mai 1.4s ease-in-out; }
+  .awning::after { content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 13px; background: radial-gradient(circle at 12px 1px, var(--head) 11px, transparent 11.5px) 0 0 / 24px 14px repeat-x; pointer-events: none; transform-origin: 0 0; animation: mai 1.4s ease-in-out; }
   .khung.awning::after { animation: none; }
   [data-vao] .khung a { visibility: hidden; }
 
   /* Chiếc xe: màu là trạng thái */
-  .cart { --body: var(--cart-off); --roof: var(--cart-off-soft); --deep: var(--cart-off-line); --edge: var(--cart-off-line); --goods: transparent; --num: var(--ink); }
-  .cart[data-on="1"] { --body: var(--cart-on); --roof: var(--cart-on-deep); --deep: var(--cart-on-deep); --edge: var(--cart-on-deep); --goods: var(--cart-on-soft); --num: var(--card); }
+  :root { --xe-khung: #EED9A8; --xe-xanh: #2F86BC; --xe-be: #EBC9A0; --xe-do: #D9343C; --xe-go: #C48A55; --xe-lop: #25282D; }   /* màu xe thật, chỉ dùng cho hình chiếc xe */
+  .cart { --body: var(--cart-off); --roof: var(--cart-off-soft); --deep: var(--cart-off-line); --goods: transparent; --num: var(--ink); --chu: var(--card); --go: var(--cart-off-soft); --lop: var(--ink); }
+  .cart[data-on="1"] { --body: var(--cart-on); --roof: var(--cart-on-deep); --deep: var(--cart-on-deep); --goods: var(--cart-on-soft); --num: var(--card); --go: var(--cart-on-soft); }
+  .cart[data-that] { --body: var(--loang); --roof: var(--loang); --deep: var(--xe-khung); --goods: transparent; --num: var(--card); --go: var(--xe-go); --lop: var(--xe-lop); }
   .cart { transform-origin: 50% 96%; }
   .cart * { transition: fill 200ms, stroke 200ms; }
+  /* Xe trang trí tự vẽ trong khoảng 1,4 giây: từng nét viền, màu loang từ xanh qua be sang đỏ, chữ hiện dần, rồi bánh lăn một chút. --cho: chiếc sau vẽ sau */
+  .cart[data-that] { --xa: -14px; --vong: -0.23turn; animation: lan 620ms calc(var(--cho, 0ms) + 760ms) var(--ease) backwards; }
+  .cart[data-that] + .cart[data-that] { --cho: 160ms; }
+  .cart[data-that] + .cart[data-that] + .cart[data-that] { --cho: 320ms; }
+  .cart[data-that] .ve { animation: ve 480ms calc(var(--cho, 0ms) + var(--i) * 70ms) ease-in-out backwards; }
+  .cart[data-that] stop { animation: loang 420ms calc(var(--cho, 0ms) + 380ms + var(--i) * 150ms) backwards; }
+  .cart[data-that] .to { animation: fade-in 260ms calc(var(--cho, 0ms) + 200ms + var(--i) * 70ms) backwards; }
+  .cart[data-that] text { animation: fade-in 220ms calc(var(--cho, 0ms) + 760ms + var(--i) * 45ms) backwards; }
+  .cart[data-that] .banh { animation: fade-in 200ms calc(var(--cho, 0ms) + 420ms) backwards, quay 620ms calc(var(--cho, 0ms) + 760ms) var(--ease) backwards; }
+  .ke { transform-origin: 0 50%; animation: ke 420ms var(--ease) backwards; }
 
   .street { display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); grid-template-rows: auto repeat(3, minmax(0, 1fr)) auto; column-gap: 6px; }
   .street-road { grid-column: 2; grid-row: 1 / -1; background: var(--road); position: relative; }
@@ -176,6 +188,10 @@
   @keyframes mo-dan { to { opacity: 0; } }
   @keyframes pulse { to { opacity: 0.5; } }
   @keyframes roll-in { from { transform: translateX(var(--xa, -110px)); opacity: 0; } 40% { opacity: 1; } }
+  @keyframes lan { from { transform: translateX(var(--xa)); } }
+  @keyframes ve { from { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
+  @keyframes loang { from { stop-opacity: 0; } }
+  @keyframes ke { from { transform: scaleX(0); } }
   @keyframes quay { from { transform: rotate(var(--vong, -1.2turn)); } }
   @keyframes nhun { 35% { transform: translateY(-7px); } 68% { transform: scale(1.06, 0.92); } }
   @keyframes vao { from { transform: translate(var(--tu, 0, 14px)); opacity: 0; } }

@@ -9,7 +9,7 @@ import { hm } from '../domain/time';
 import { CartPage, GuestHome } from '../features/khach/Guest';
 import { CartSymbol } from '../ui/Cart';
 import { Button, Empty, LinkButton, nav, Screen, Toasts, useGlide } from '../ui/kit';
-import { isDown, qc, Resting, useMe, useOnline } from './query';
+import { AskBql, isDown, qc, Resting, useMe, useOnline } from './query';
 
 const BASE = import.meta.env.BASE_URL;
 type Pick<M> = (m: M) => ComponentType;
@@ -68,7 +68,7 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
   render() {
     if (!this.state.bad) return this.props.children;
     if (renewing) return <Wait />;
-    return <div className="p-4"><Empty title={navigator.onLine ? 'Trang này vừa gặp trục trặc' : 'Đang mất mạng nên chưa mở được trang này'} action={<Button onClick={() => { void renew(); this.forceUpdate(); }}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi, bạn chụp màn hình gửi BQL.</Empty></div>;
+    return <div className="p-4"><Empty title={navigator.onLine ? 'Trang này vừa gặp trục trặc' : 'Đang mất mạng nên chưa mở được trang này'} action={<Button onClick={() => { void renew(); this.forceUpdate(); }}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi thì chụp màn hình lại.<AskBql className="mt-1 text-center" why="Gửi hình cho BQL giúp nhé." /></Empty></div>;
   }
 }
 const screens = <Guard><Routes>{routes}</Routes></Guard>;

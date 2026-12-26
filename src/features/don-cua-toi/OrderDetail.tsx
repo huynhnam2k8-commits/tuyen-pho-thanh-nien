@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Load, useAct, useMe, useRpc, useWeekMap } from '../../app/query';
 import { now } from '../../data/clock';
 import { usePhotoSlot, useUploading } from '../../data/photo';
@@ -47,7 +47,7 @@ function Body({ o }: { o: Order }) {
         {!!o.proofs?.length && <Card><H2>Minh chứng đã nộp</H2><div className="flex flex-wrap gap-3">{o.proofs.map((p) => <div key={p.path} className="w-24 text-note"><PhotoView bucket="minh-chung" path={p.path} alt="Biên lai" className="size-24" />{hm(p.at)}{p.rejected_reason && <span className="block text-bad-ink">{REASONS[p.rejected_reason] ?? 'Bị trả'}</span>}</div>)}</div><p className="mt-2 text-sm">Nội dung: <b className="num">{o.transfer_text}</b></p></Card>}
         {o.refunds.length > 0 && <Card><H2>Hoàn phí</H2><Rows items={o.refunds.map((r) => [REASONS[r.reason] ?? r.reason, <span key="v" className="flex flex-col items-end gap-1"><span className="num">{vnd(r.amount)}</span><Badge tone={REFUND_NAME[r.status][1]}>{REFUND_NAME[r.status][0]}</Badge></span>])} /><p className="mt-1 text-sm text-ink-2">Tiền hoàn chuyển về đúng tài khoản đã chuyển tới. Web không hỏi số tài khoản của đơn vị.</p></Card>}
         {canComplain && <Button wide look="plain" onClick={() => setComplain(true)}>Phản ánh kết quả, tới {hm(o.complaint_until)}</Button>}
-        {o.published && !canComplain && o.status !== 'cancelled' && <p className="text-sm text-ink-2">Đã hết giờ phản ánh kết quả. Có việc gấp, đơn vị liên hệ BQL ở mục Thêm.</p>}
+        {o.published && !canComplain && o.status !== 'cancelled' && <p className="text-sm text-ink-2">Đã hết giờ phản ánh kết quả. Có việc gấp, đơn vị bấm Nhắn BQL ở mục <Link to="/don/yeu-cau" className="font-semibold text-blue-deep underline">Yêu cầu</Link>.</p>}
         {!!o.history?.length && <Card><H2>Dòng thời gian</H2><ol className="space-y-2 border-l-2 border-line pl-4">{o.history.map((h, i) => <li key={i} className="relative"><span aria-hidden className="absolute top-2 -left-[21px] size-2.5 rounded-full bg-blue" /><b className="font-semibold">{EVENTS[h.action] ?? 'Cập nhật'}</b><span className="num block text-sm text-ink-2">{hmDay(h.at)}</span></li>)}</ol></Card>}
       </div>
       {ask && <AskSheet o={o} kind={ask.kind} b={ask.b} onClose={() => setAsk(null)} />}

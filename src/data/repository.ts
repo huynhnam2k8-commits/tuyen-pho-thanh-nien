@@ -2,6 +2,7 @@ import site from '../../site.json';
 import type { Backend, Bucket } from './backend';
 import { setServerNow } from './clock';
 import { AppError, isTransient } from './errors';
+import { keepContact } from './lien-he';
 import type { RpcArgs } from './rpc-args.gen';
 import type { RpcResult } from './types';
 
@@ -40,8 +41,7 @@ export async function call<K extends keyof RpcArgs>(fn: K, ...[args]: Args<K>): 
   const out = await retrying(async () => (guest ? guestRpc(fn, args ?? {}) : (await backend()).rpc(fn, (args ?? {}) as Record<string, unknown>)));
   const x = out as { server_now?: string; contact?: unknown } | null;
   if (x?.server_now) setServerNow(x.server_now);
-  // Nhớ số liên hệ BQL để lúc máy chủ nghỉ vẫn chỉ được người dùng gọi ai
-  if (x?.contact) try { localStorage.setItem('tptn-lien-he', JSON.stringify(x.contact)); } catch { /* máy chặn bộ nhớ */ }
+  if (x?.contact) keepContact(x.contact);
   return out as Out<K>;
 }
 

@@ -1,7 +1,7 @@
 import { Download, Share2 } from 'lucide-react';
 import { Fragment, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { showError, useMe } from '../../app/query';
+import { AskBql, showError, useMe } from '../../app/query';
 import type { Order } from '../../data/types';
 import { vnd } from '../../domain/money';
 import { dayLong, hm, partName } from '../../domain/time';
@@ -54,7 +54,7 @@ function Body({ o }: { o: Order }) {
         <div className="mt-3 border-t border-line pt-2.5"><h2 className="text-sm font-semibold">Bạn đang đặt</h2><ul className="mt-1 space-y-1.5 text-sm">{slots.map((b) => <li key={b.id} className={`rounded-xl px-3 py-1.5 ${b.part === 'S' ? 'bg-morning' : 'bg-afternoon'}`}><b className="font-semibold">Xe số {b.cart}</b>, {placeName(b.pos)}<br /><span className="num">{partName(b.part)}, {hm(b.starts_at)} đến {hm(b.ends_at)}, {dayLong(b.date)}</span></li>)}</ul><p className="mt-1.5 text-sm">Đơn vị: <b className="font-semibold">{o.unit.name}</b></p></div>
       </Card>
       <div className="space-y-4">
-        {o.pay_to && <Note>Tên hiện trong app ngân hàng phải trùng tên người nhận ở trên. Khác thì đừng chuyển, báo BQL.</Note>}
+        {o.pay_to && <Note>Tên hiện trong app ngân hàng phải trùng tên người nhận ở trên. Khác thì đừng chuyển.<AskBql why="Nhắn BQL để hỏi lại." /></Note>}
         <ol className="list-decimal space-y-1 pl-5 text-sm"><li>Bấm <b>Lưu ảnh QR</b>.</li><li>Mở app ngân hàng, chọn Quét QR, chọn ảnh vừa lưu. Số tiền và nội dung có sẵn.</li><li>Kiểm tra kỹ số tiền và nội dung trước khi xác nhận.</li><li>Chuyển xong, chụp lại màn hình biên lai thành công rồi bấm <b>Tôi đã chuyển</b>.</li></ol>
       </div>
     </div>

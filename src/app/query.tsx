@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { now, setServerNow } from '../data/clock';
 import type { SlotMsg } from '../data/backend';
 import { AppError, errorText } from '../data/errors';
+import { canReach, lastContact } from '../data/lien-he';
 import { backend, call, hasSession } from '../data/repository';
 import type { RpcArgs } from '../data/rpc-args.gen';
 import type { Me, RpcResult, Week, WeekMap } from '../data/types';
 import { weekPhase, type Phase } from '../domain/week';
-import { Button, Empty, Failed, Skeleton, toast } from '../ui/kit';
+import { Button, ContactLinks, Empty, Failed, Skeleton, toast } from '../ui/kit';
 
 export const qc: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: (e, q) => { if (e instanceof AppError && e.code === 'SESSION_EXPIRED' && q.queryKey[0] !== 'me') void qc.invalidateQueries({ queryKey: ['me'] }); } }),
@@ -23,8 +24,16 @@ export const refresh = async (...fns: (keyof RpcArgs)[]) => { await Promise.all(
 /** Không hỏi được máy chủ: dự án đang tạm dừng, hoặc mất đường truyền */
 export const isDown = (e: Error | null) => e instanceof AppError && ['PAUSED', 'NETWORK'].includes(e.code);
 export function Resting({ onRetry }: { onRetry: () => void }) {
-  const c = (() => { try { return JSON.parse(localStorage.getItem('tptn-lien-he') ?? 'null'); } catch { return null; } })();
-  return <Empty title={navigator.onLine ? 'Web đang tạm nghỉ' : 'Đang mất mạng'} action={<Button look="plain" onClick={onRetry}>Thử lại</Button>}>{navigator.onLine ? `Máy chủ chưa trả lời. Bạn thử lại sau ít phút, hoặc liên hệ BQL${c?.phone ? ` qua số ${c.phone}` : ''}.` : 'Có mạng lại thì web tự tải tiếp.'}</Empty>;
+  const c = lastContact();
+  return <Empty title={navigator.onLine ? 'Web đang tạm nghỉ' : 'Đang mất mạng'} action={<Button look="plain" onClick={onRetry}>Thử lại</Button>}>{navigator.onLine ? <>Máy chủ chưa trả lời. Bạn thử lại sau ít phút{canReach(c) ? <>, hoặc nhắn BQL.<ContactLinks c={c!} className="justify-center" /></> : '.'}</> : 'Có mạng lại thì web tự tải tiếp.'}</Empty>;
+}
+/** Chỗ nào bảo người ta nhắn BQL thì kèm luôn số bấm được. BQL chưa để liên hệ thì chỉ người khác để hỏi */
+export function AskBql({ why, className = '' }: { why: ReactNode; className?: string }) {
+  const { data: me } = useMe(), q = useRpc('get_public_today', undefined, { enabled: me === null, staleTime: 300_000 });
+  const c = me?.contact ?? q.data?.contact ?? lastContact();
+  if (!c && !q.error) return null;   // chưa biết thì khoan nói
+  return canReach(c) ? <div className={className}>{why}<ContactLinks c={c!} className={className.includes('text-center') ? 'justify-center' : ''} /></div>
+    : <p className={className}>BQL chưa để liên hệ trên web, bạn hỏi người gửi link kích hoạt cho đơn vị nhé.</p>;
 }
 /** Bốn trạng thái của mọi màn: đang tải, lỗi, có dữ liệu (màn tự lo trạng thái trống); mất mạng thì thanh trên cùng báo. */
 export function Load<T>({ q, children, rows = 3, tall }: { q: UseQueryResult<T, Error>; children: (d: T) => ReactNode; rows?: number; tall?: boolean }) {

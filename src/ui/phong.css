@@ -1,31 +1,42 @@
 /* Phông nền theo mùa và ngày lễ. Ngày nào phông nào nằm ở src/domain/season.ts; tranh vẽ riêng cho web, nằm trong thư mục phong.
    Mỗi phông chỉ đổi đầu trang, dải tranh và nền trang. Màu xe, nút và nhãn trạng thái luôn giữ nguyên.
-   Phần động của tranh: treo (đung đưa từ trên), moc (nghiêng từ gốc), troi (bập bềnh), lua, sang (đèn), no (pháo hoa); hat, hat2 là hạt bay, kiểu bay ở --bay. */
-:root[data-phong="xuan"] { --sky: #FFFBEA; --scene: url("./phong/xuan.svg"); --van: url("./phong/van-xuan.svg"); --moc: url("./phong/xuan-moc.svg"); --troi: url("./phong/xuan-troi.svg"); --hat: url("./phong/hat-mai.svg"); --hat2: url("./phong/hat-la-xanh.svg"); }
-:root[data-phong="ha"] { --scene: url("./phong/ha.svg"); --van: url("./phong/van-ha.svg"); --treo: url("./phong/ha-treo.svg"); --moc: url("./phong/ha-moc.svg"); --troi: url("./phong/ha-troi.svg"); --hat: url("./phong/hat-phuong.svg"); --hat2: url("./phong/hat-la-xanh.svg"); }
-:root[data-phong="thu"] { --sky: #FFF7EA; --head: #F9A63A; --scene: url("./phong/thu.svg"); --van: url("./phong/van-thu.svg"); --moc: url("./phong/thu-moc.svg"); --troi: url("./phong/thu-troi.svg"); --hat: url("./phong/hat-la-cam.svg"); --hat2: url("./phong/hat-la-vang.svg"); --co: 17px; }
-:root[data-phong="dong"] { --sky: #F1F7FD; --head: #A9D2F2; --scene: url("./phong/dong.svg"); --van: url("./phong/van-dong.svg"); --moc: url("./phong/dong-moc.svg"); --troi: url("./phong/dong-troi.svg"); --hat: url("./phong/hat-tuyet.svg"); --hat2: url("./phong/hat-tuyet.svg"); --co: 9px; --nghieng: 1.4deg; }
-:root[data-phong="noel"] { --sky: #FFF8F0; --head: #B3202C; --head-ink: #FFFFFF; --scene: url("./phong/noel.svg"); --scene-ink: #A5121F; --van: url("./phong/van-noel.svg"); --treo: url("./phong/noel-treo.svg"); --lua: url("./phong/noel-lua.svg"); --sang: url("./phong/noel-sang.svg"); --hat: url("./phong/hat-sao.svg"); --hat2: url("./phong/hat-sao.svg"); --bay: var(--nhay); --rai: 0.8; --co: 20px; --goc-treo: 38%; --goc-lua: 78%; --dua: 9deg; }
-:root[data-phong="nam-moi"] { --sky: #F3F5FD; --head: #2F3F92; --head-ink: #FFFFFF; --scene: url("./phong/nam-moi.svg"); --scene-ink: #FFF1B8; --van: url("./phong/van-nam-moi.svg"); --sang: url("./phong/nam-moi-sang.svg"); --no: url("./phong/nam-moi-no.svg"); --hat: url("./phong/hat-phao-vang.svg"); --hat2: url("./phong/hat-phao-hong.svg"); --bay: var(--phao); --rai: 0.45; --co: 92px; --cach: 0.26s; }
-:root[data-phong="tet"] { --sky: #FFF7EE; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/tet.svg"); --scene-ink: #FFE08A; --van: url("./phong/van-tet.svg"); --treo: url("./phong/tet-treo.svg"); --hat: url("./phong/hat-dao.svg"); --hat2: url("./phong/hat-mai.svg"); }
-:root[data-phong="trung-thu"] { --sky: #F7F5FD; --head: #4F44A6; --head-ink: #FFFFFF; --scene: url("./phong/trung-thu.svg"); --scene-ink: #FFE9A6; --van: url("./phong/van-trung-thu.svg"); --treo: url("./phong/trung-thu-treo.svg"); --moc: url("./phong/trung-thu-moc.svg"); --sang: url("./phong/trung-thu-sang.svg"); --hat: url("./phong/hat-dom.svg"); --hat2: url("./phong/hat-sao.svg"); --bay: var(--nhay); --rai: 0.9; --co: 16px; }
-:root[data-phong="hoa"] { --sky: #FFF6F8; --head: #F9A8BF; --scene: url("./phong/hoa.svg"); --scene-ink: #A3154A; --van: url("./phong/van-hoa.svg"); --moc: url("./phong/hoa-moc.svg"); --hat: url("./phong/hat-tim.svg"); --hat2: url("./phong/hat-tim-nhat.svg"); --bay: var(--len); --co: 13px; }
-:root[data-phong="doan"] { --head: #0B62F0; --head-ink: #FFFFFF; --scene: url("./phong/doan.svg"); --scene-ink: #0A4FC4; --van: url("./phong/van-doan.svg"); --treo: url("./phong/doan-treo.svg"); --troi: url("./phong/doan-troi.svg"); --lua: url("./phong/doan-lua.svg"); --hat: url("./phong/hat-bong-cam.svg"); --hat2: url("./phong/hat-bong-xanh.svg"); --bay: var(--len); --co: 24px; --goc-lua: 91%; --dua: 16deg; }
-:root[data-phong="le"] { --sky: #FFF9EC; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/le.svg"); --scene-ink: #B5121B; --van: url("./phong/van-le.svg"); --treo: url("./phong/le-treo.svg"); --moc: url("./phong/le-moc.svg"); --troi: url("./phong/le-troi.svg"); --hat: url("./phong/hat-sen.svg"); --hat2: url("./phong/hat-sen.svg"); --dua: 16deg; --nghieng: 1.2deg; }
+   Phần động của tranh: treo (đung đưa từ trên), moc (nghiêng từ gốc), troi (bập bềnh), lua, sang (đèn), no (pháo hoa); hat, hat2 là hạt bay, kiểu bay ở --bay; net là màu nét gió.
+   den là đèn đêm, trăng và sao, chỉ hiện khi trời tối. */
+:root[data-phong="xuan"] { --sky: #FFFBEA; --scene: url("./phong/xuan.svg"); --van: url("./phong/van-xuan.svg"); --moc: url("./phong/xuan-moc.svg"); --troi: url("./phong/xuan-troi.svg"); --hat: url("./phong/hat-mai.svg"); --hat2: url("./phong/hat-la-xanh.svg"); --den: url("./phong/xuan-den.svg"); }
+:root[data-phong="ha"] { --scene: url("./phong/ha.svg"); --van: url("./phong/van-ha.svg"); --treo: url("./phong/ha-treo.svg"); --moc: url("./phong/ha-moc.svg"); --troi: url("./phong/ha-troi.svg"); --hat: url("./phong/hat-phuong.svg"); --hat2: url("./phong/hat-la-xanh.svg"); --den: url("./phong/ha-den.svg"); }
+:root[data-phong="thu"] { --sky: #FFF7EA; --head: #F9A63A; --scene: url("./phong/thu.svg"); --van: url("./phong/van-thu.svg"); --moc: url("./phong/thu-moc.svg"); --troi: url("./phong/thu-troi.svg"); --hat: url("./phong/hat-la-cam.svg"); --hat2: url("./phong/hat-la-vang.svg"); --co: 17px; --den: url("./phong/thu-den.svg"); }
+:root[data-phong="dong"] { --sky: #F1F7FD; --head: #A9D2F2; --scene: url("./phong/dong.svg"); --van: url("./phong/van-dong.svg"); --moc: url("./phong/dong-moc.svg"); --troi: url("./phong/dong-troi.svg"); --hat: url("./phong/hat-tuyet.svg"); --hat2: url("./phong/hat-tuyet.svg"); --co: 9px; --nghieng: 1.4deg; --den: url("./phong/dong-den.svg"); --hat-z: 3; }
+:root[data-phong="noel"] { --sky: #FFF8F0; --head: #B3202C; --head-ink: #FFFFFF; --scene: url("./phong/noel.svg"); --scene-ink: #A5121F; --van: url("./phong/van-noel.svg"); --treo: url("./phong/noel-treo.svg"); --lua: url("./phong/noel-lua.svg"); --sang: url("./phong/noel-sang.svg"); --hat: url("./phong/hat-sao.svg"); --hat2: url("./phong/hat-sao.svg"); --bay: var(--nhay); --rai: 0.8; --co: 20px; --goc-treo: 38%; --goc-lua: 78%; --dua: 9deg; --den: url("./phong/noel-den.svg"); --net: #F2B84B; --hat-z: 3; --den-dong: var(--lung); }
+:root[data-phong="nam-moi"] { --sky: #F3F5FD; --head: #2F3F92; --head-ink: #FFFFFF; --scene: url("./phong/nam-moi.svg"); --scene-ink: #FFF1B8; --van: url("./phong/van-nam-moi.svg"); --sang: url("./phong/nam-moi-sang.svg"); --no: url("./phong/nam-moi-no.svg"); --hat: url("./phong/hat-phao-vang.svg"); --hat2: url("./phong/hat-phao-hong.svg"); --rai: 0.45; --co: 92px; --den: url("./phong/nam-moi-den.svg"); --net: none; --den-dong: lui 5s ease-in-out; }
+:root[data-phong="tet"] { --sky: #FFF7EE; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/tet.svg"); --scene-ink: #FFE08A; --van: url("./phong/van-tet.svg"); --treo: url("./phong/tet-treo.svg"); --hat: url("./phong/hat-dao.svg"); --hat2: url("./phong/hat-mai.svg"); --den: url("./phong/tet-den.svg"); --net: #FFC94D; --hat-z: 3; --treo-z: 3; --muc-chieu: var(--scene-ink); --den-dong: var(--lung); }
+:root[data-phong="trung-thu"] { --sky: #F7F5FD; --head: #4F44A6; --head-ink: #FFFFFF; --scene: url("./phong/trung-thu.svg"); --scene-ink: #FFE9A6; --van: url("./phong/van-trung-thu.svg"); --treo: url("./phong/trung-thu-treo.svg"); --moc: url("./phong/trung-thu-moc.svg"); --sang: url("./phong/trung-thu-sang.svg"); --hat: url("./phong/hat-dom.svg"); --hat2: url("./phong/hat-sao.svg"); --bay: var(--nhay); --rai: 0.9; --co: 16px; --den: url("./phong/trung-thu-den.svg"); --net: #9C94E8; --den-dong: var(--lung); }
+:root[data-phong="hoa"] { --sky: #FFF6F8; --head: #F9A8BF; --scene: url("./phong/hoa.svg"); --scene-ink: #A3154A; --van: url("./phong/van-hoa.svg"); --moc: url("./phong/hoa-moc.svg"); --hat: url("./phong/hat-tim.svg"); --hat2: url("./phong/hat-tim-nhat.svg"); --bay: var(--len); --co: 13px; --den: url("./phong/hoa-den.svg"); --net: #FF9DBA; }
+:root[data-phong="doan"] { --head: #0B62F0; --head-ink: #FFFFFF; --scene: url("./phong/doan.svg"); --scene-ink: #0A4FC4; --van: url("./phong/van-doan.svg"); --treo: url("./phong/doan-treo.svg"); --troi: url("./phong/doan-troi.svg"); --lua: url("./phong/doan-lua.svg"); --hat: url("./phong/hat-bong-cam.svg"); --hat2: url("./phong/hat-bong-xanh.svg"); --bay: var(--len); --co: 24px; --goc-lua: 91%; --dua: 16deg; --den: url("./phong/doan-den.svg"); --den-dong: var(--lung); }
+:root[data-phong="le"] { --sky: #FFF9EC; --head: #D3202E; --head-ink: #FFFFFF; --scene: url("./phong/le.svg"); --scene-ink: #B5121B; --van: url("./phong/van-le.svg"); --treo: url("./phong/le-treo.svg"); --moc: url("./phong/le-moc.svg"); --troi: url("./phong/le-troi.svg"); --hat: url("./phong/hat-sen.svg"); --hat2: url("./phong/hat-sen.svg"); --dua: 16deg; --nghieng: 1.2deg; --den: url("./phong/le-den.svg"); --net: #F0A83C; --moc-z: 2; }
 
-/* Bốn kiểu hạt bay. Kiểu nào cũng xong trong 5 giây kể từ lúc mở trang */
+/* Ba kiểu hạt bay, đi theo gió từ trái sang phải. Kiểu nào cũng xong trong 5 giây kể từ lúc mở trang. Pháo hoa ở cuối tệp */
 :root {
-  --roi: roi 3.4s linear backwards, lac 1.1s ease-in-out 3 alternate backwards, hien 3.4s linear backwards;
-  --len: roi 3.4s linear reverse backwards, nga 1.1s ease-in-out 3 alternate backwards, hien 3.4s linear backwards;
+  --roi: roi 3.1s linear backwards, cuon 3.1s linear backwards, hien 3.1s linear backwards;
+  --len: len 3.1s linear backwards, nga 1.1s ease-in-out 3 alternate backwards, hien 3.1s linear backwards;
   --nhay: nhay 1.5s ease-in-out 2 backwards;
-  --phao: phao 1.3s ease-out backwards;
+  --lung: lung 1.6s ease-in-out 3;
 }
 
 /* Tranh nối liền hai mép nên màn rộng cỡ nào cũng kín, điện thoại thấy phần giữa */
-.scene { position: relative; min-height: clamp(140px, 17vw, 230px); padding: 26px 16px 8px; background: var(--scene) 50% 100% / auto 100% repeat-x; }
-.scene p { position: relative; max-width: 9.5rem; margin: 0 auto; color: var(--scene-ink); font-size: 1.25rem; line-height: 1.25; font-weight: 800; text-align: center; text-wrap: balance; animation: chu 500ms var(--ease) backwards; }
+.scene { position: relative; isolation: isolate; min-height: clamp(140px, 17vw, 230px); padding: 26px 16px 8px; background: var(--scene) 50% 100% / auto 100% repeat-x; }
+.scene p { position: relative; z-index: 4; max-width: 9.5rem; margin: 0 auto; color: var(--scene-ink); font-size: 1.25rem; line-height: 1.25; font-weight: 800; text-align: center; text-wrap: balance; animation: chu 500ms var(--ease) backwards; }
 @media (min-width: 64rem) { .scene { padding-top: 40px; --to: 1.6; } .scene p { max-width: 16rem; font-size: 1.875rem; } }
 main:has(> .scene) { background: var(--van); }
+
+/* Ánh sáng theo giờ: nang phủ cả tranh, den thắp lên trên. Thứ tự sáng (lửa, đèn, pháo) nằm trên lớp phủ nên không bị tối theo.
+   --tren, --duoi, --toi do Scene đặt theo giờ máy chủ. Lời chúc đậm hơn lúc chạng vạng và đổi sang màu sáng khi trời tối */
+.gio > .nang { inset: 0; z-index: 1; background: linear-gradient(var(--tren), var(--duoi)); }
+.gio > .den { z-index: 2; background-image: var(--den); opacity: var(--toi); }
+.gio > :is(.sang, .lua, .no) { z-index: 3; }
+.gio > .treo { z-index: var(--treo-z, auto); }
+.gio > .moc { z-index: var(--moc-z, auto); }
+.scene[data-luc="chang-vang"] { --scene-ink: var(--muc-chieu, #3D1030); }
+.scene[data-luc="toi"] { --scene-ink: #FFFAE8; }
 
 /* Gió thổi qua phố: mở trang hoặc chạm vào tranh thì thổi một cơn khoảng 5 giây rồi lặng. Các lớp cùng khung với tranh nền */
 .gio { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
@@ -41,18 +52,32 @@ main:has(> .scene) { background: var(--van); }
 .gio.thoi > .lua { animation: lua 0.8s ease-in-out 6; }
 .gio.thoi > .sang { animation: sang 0.8s ease-in-out 6; }
 .gio.thoi > .no { animation: tan 5s ease-in-out; }
-.gio > b { --y: calc(var(--n) * var(--rai, 0)); position: absolute; top: 0; bottom: 0; width: var(--co, 13px); margin-left: calc(var(--co, 13px) / -2); opacity: 0; scale: calc((0.65 + var(--n) * 0.6) * var(--to, 1)); background: var(--hat) 50% calc(var(--y) * 100%) / 100% auto no-repeat; transform-origin: 50% calc(var(--y) * (100% - var(--co, 13px)) + var(--co, 13px) / 2); animation: var(--bay, var(--roi)); animation-delay: calc(var(--d) * var(--cach, 0.11s)); }
-.gio > b:nth-of-type(even) { background-image: var(--hat2); }
+.gio.thoi > .den { animation: var(--den-dong, none); }
+.gio > b { --h: var(--hat); --y: calc(var(--n) * var(--rai, 0)); position: absolute; z-index: var(--hat-z, auto); top: 0; bottom: 0; width: var(--co, 13px); margin-left: calc(var(--co, 13px) / -2); opacity: 0; scale: calc((0.65 + var(--n) * 0.6) * var(--to, 1)); background: var(--h) 50% calc(var(--y) * 100%) / 100% auto no-repeat; transform-origin: 50% calc(var(--y) * (100% - var(--co, 13px)) + var(--co, 13px) / 2); animation: var(--bay, var(--roi)); animation-delay: calc(var(--x) * 0.013s + var(--d) * 0.028s); }
+.gio > b:nth-of-type(even) { --h: var(--hat2); }
 .scene:has(> p) .gio > b:nth-of-type(n + 11) { display: none; }   /* bốn hạt ở giữa: chừa chỗ cho lời chúc */
+/* Nét gió: cọ đi từ đầu tới cuối nét, dừng một nhịp rồi tan dần từ đầu nét */
+.net { position: absolute; z-index: var(--hat-z, auto); max-width: 560px; aspect-ratio: 3; overflow: visible; fill: none; stroke: var(--net, #FFFFFF); stroke-linecap: round; }
+.net path { stroke-dasharray: 1 3; stroke-dashoffset: 1.02; animation: net 2.5s cubic-bezier(0.4, 0, 0.3, 1) backwards; }
 @keyframes gio { 9% { transform: skewX(var(--k)); } 24% { transform: skewX(calc(var(--k) * -0.72)); } 39% { transform: skewX(calc(var(--k) * 0.5)); } 54% { transform: skewX(calc(var(--k) * -0.33)); } 69% { transform: skewX(calc(var(--k) * 0.2)); } 84% { transform: skewX(calc(var(--k) * -0.1)); } }
 @keyframes troi { 20% { transform: translate(7px, -4px); } 42% { transform: translate(-3px, 2px); } 66% { transform: translate(4px, -2px); } 84% { transform: translate(-1px, 1px); } }
 @keyframes lua { 25% { transform: scaleY(1.12) skewX(-5deg); } 50% { transform: scaleY(0.93) skewX(4deg); } 75% { transform: scaleY(1.07) skewX(-2deg); } }
 @keyframes sang { 50% { opacity: 0.12; } }
+@keyframes lung { 30% { opacity: calc(var(--toi) * 0.76); } 58% { opacity: var(--toi); } 80% { opacity: calc(var(--toi) * 0.88); } }
+@keyframes lui { 7%, 76% { opacity: 0.4; } }
 @keyframes tan { 7%, 76% { opacity: 0; transform: scale(0.94); } }
 @keyframes chu { from { opacity: 0; transform: scale(0.86); } }
-@keyframes roi { from { translate: 0 calc(var(--co, 13px) * -1.4); } to { translate: 36px 100%; } }
-@keyframes lac { from { transform: translateX(-9px) rotate(-55deg); } to { transform: translateX(9px) rotate(50deg); } }
+@keyframes roi { from { translate: -84px calc(var(--co, 13px) * -1.4); } 30% { translate: -34px 26%; } 66% { translate: 58px 58%; } to { translate: 92px 100%; } }
+@keyframes len { from { translate: -60px 100%; } to { translate: 76px calc(var(--co, 13px) * -1.4); } }
+@keyframes cuon { from { transform: rotate(-60deg); } 16% { transform: rotate(-10deg) translateY(-4px); } 32% { transform: rotate(20deg) translateY(-15px); } 64% { transform: rotate(380deg) translateY(-15px); } 84% { transform: rotate(405deg) translateY(-4px); } to { transform: rotate(350deg); } }
+@keyframes net { 46%, 56% { stroke-dashoffset: 0; } to { stroke-dashoffset: -1.02; } }
 @keyframes nga { from { transform: translateX(-5px) rotate(-9deg); } to { transform: translateX(5px) rotate(9deg); } }
 @keyframes hien { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }
 @keyframes nhay { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(-40deg); } 50% { opacity: 1; transform: scale(1); } }
 @keyframes phao { 0% { opacity: 0; transform: scale(0.05); } 12% { opacity: 1; } 60% { opacity: 1; transform: scale(0.96); } 100% { opacity: 0; transform: scale(1.04) translateY(4px); } }
+
+/* Pháo hoa: vệt sáng vọt lên rồi nở */
+:root[data-phong="nam-moi"] .gio > b { --tre: calc(var(--d) * 0.22s); opacity: 1; background: none; animation: none; }
+:root[data-phong="nam-moi"] .gio > b::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: calc(var(--y) * (100% - var(--co)) + var(--co) / 2); width: 3px; height: 58px; border-radius: 3px; background: linear-gradient(#FFF6D0, #FFC96B 30%, transparent); transform-origin: 50% 0; opacity: 0; animation: vot 0.5s var(--tre) ease-out; }
+:root[data-phong="nam-moi"] .gio > b::after { content: ""; position: absolute; inset: 0; opacity: 0; background: var(--h) 50% calc(var(--y) * 100%) / 100% auto no-repeat; transform-origin: inherit; animation: phao 1.4s calc(var(--tre) + 0.36s) ease-out; }
+@keyframes vot { from { opacity: 0; transform: translateY(110%) scaleY(0.3); } 20% { opacity: 1; } 72% { opacity: 1; transform: none; } to { opacity: 0; transform: scaleY(0.05); } }

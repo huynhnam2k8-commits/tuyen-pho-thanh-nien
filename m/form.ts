@@ -16,7 +16,7 @@ export async function mountBuyerForm(root: HTMLElement, token: string, rpc: Rpc,
   const title = el('h1', {}, 'Ghi nhận lượt tham gia'), sub = el('p', {}, 'Tuyến phố Thanh niên');
   const body = el('div');
   root.replaceChildren(el('header', {}, logo, el('div', {}, title, sub)), body);
-  const fail = (msg: string) => body.replaceChildren(el('div', { class: 'khung' }, el('p', { class: 'loi', role: 'alert' } as any, msg)));
+  const fail = (msg: string) => body.replaceChildren(el('div', { class: 'khung' }, el('p', { class: 'loi', role: 'alert' } as any, msg), el('a', { class: 've', href: base }, 'Về trang Tuyến phố Thanh niên')));
   let page: { cart: number; unit: string; open: boolean; keep_days: number };
   try { page = await rpc('get_buyer_page', { p_token: token }); } catch (e) { fail(say(e)); return () => {}; }
   title.textContent = page.unit;
@@ -31,7 +31,7 @@ export async function mountBuyerForm(root: HTMLElement, token: string, rpc: Rpc,
     input.oninput = () => input.setCustomValidity('');
     return { input, row: el('label', {}, label, input) };
   };
-  const name = field('Họ tên', 0, { maxLength: 80, autocomplete: 'name' }), code = field('MSSV', 1, { inputMode: 'numeric', maxLength: 14, pattern: '[0-9 ]{8,14}', title: 'MSSV chỉ có chữ số, ghi đủ như trên thẻ sinh viên.' }), cls = field('Lớp hoặc khóa', 2, { maxLength: 30, placeholder: 'YK1' });
+  const name = field('Họ tên', 0, { maxLength: 80, autocomplete: 'name' }), code = field('MSSV', 1, { inputMode: 'numeric', maxLength: 14, pattern: '[0-9 ]{8,14}', title: 'MSSV chỉ có chữ số, ghi đủ như trên thẻ sinh viên.' }), cls = field('Lớp hoặc khóa', 2, { maxLength: 30, placeholder: 'Ví dụ: YK1' });
   const keep = el('input', { type: 'checkbox', checked: !!mine }), error = el('p', { class: 'loi', hidden: true }), send = el('button', { type: 'submit' }, 'Gửi');
   error.setAttribute('role', 'alert');
   const form = el('form', {}, name.row, code.row, cls.row, el('label', { class: 'nho' }, keep, 'Nhớ trên máy tôi'), error, send,

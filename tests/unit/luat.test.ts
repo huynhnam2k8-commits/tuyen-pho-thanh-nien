@@ -5,7 +5,7 @@ import type { Home, MyBooking, Order, Week } from '../../src/data/types';
 import { proposeAssignment, type Wish } from '../../src/domain/arrange';
 import { parseCsv, parseUnits } from '../../src/domain/csv';
 import { holidayOf } from '../../src/domain/holiday';
-import { seasonOf } from '../../src/domain/season';
+import { lightOf, seasonOf } from '../../src/domain/season';
 import { parsePrice, vnd } from '../../src/domain/money';
 import { nextTasks } from '../../src/domain/next-task';
 import { matchStatement, parseStatement } from '../../src/domain/statement';
@@ -157,6 +157,19 @@ test('Phông nền: đúng ngày đầu và ngày cuối của từng lễ, ngà
   expect(['2026-12-31', '2027-01-01', '2027-02-01', '2028-01-26'].map((d) => seasonOf(d)[1])).toEqual(['Chào năm mới 2027', 'Chào năm mới 2027', 'Chúc mừng năm mới Đinh Mùi', 'Chúc mừng năm mới Mậu Thân']);
 });
 
+test('Ánh sáng của tranh: trưa để nguyên, tối thắp đèn, chuyển dần không giật; phông vốn vẽ ban đêm thì đèn luôn sáng', () => {
+  expect(lightOf('dong', 12)).toEqual({ tren: 'rgb(0 0 0 / 0.000)', duoi: 'rgb(0 0 0 / 0.000)', den: 0 });
+  expect([0, 4.99, 8, 15.5, 19, 23.98].map((h) => lightOf('dong', h).den)).toEqual([1, expect.closeTo(1, 1), 0, 0, 1, 1]);
+  for (const n of ['nam-moi', 'trung-thu']) expect(lightOf(n, 12)).toEqual({ tren: 'transparent', duoi: 'transparent', den: 1 });
+  // Chỗ trắng của tranh sau khi phủ: từ phút này sang phút sau không kênh màu nào nhảy quá 6 bậc
+  const white = (css: string) => { const [r, g, b, a] = css.match(/[\d.]+/g)!.map(Number); return [r, g, b].map((v) => 255 * (1 - a) + v * a); };
+  for (const n of ['dong', 'noel', 'tet']) for (const k of ['tren', 'duoi'] as const) for (let m = 1; m < 1440; m++) {
+    const x = white(lightOf(n, (m - 1) / 60)[k]), y = white(lightOf(n, m / 60)[k]);
+    expect(Math.max(...y.map((v, i) => Math.abs(v - x[i]))), `${n} ${k} phút ${m}`).toBeLessThan(6);
+  }
+  expect(white(lightOf('dong', 20).tren).map(Math.round)).toEqual([0x46, 0x50, 0xa6]);
+});
+
 test('Mỗi phông có đủ tranh, hoa văn, và chữ đầu trang đọc được', () => {
   const css = readFileSync('src/ui/phong.css', 'utf8'), base = readFileSync('src/ui/theme.css', 'utf8');
   const names = new Set(Array.from({ length: 730 }, (_, i) => seasonOf(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10))[0]));
@@ -165,7 +178,7 @@ test('Mỗi phông có đủ tranh, hoa văn, và chữ đầu trang đọc đư
   const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   for (const n of names) {
     const rule = css.match(new RegExp(`data-phong="${n}"\\] \\{(.*)\\}`))![1], color = (v: string, other: string) => rule.match(new RegExp(`${v}: (#\\w{6})`))?.[1] ?? base.match(new RegExp(`${other}: (#\\w{6})`))![1];
-    expect(rule).toContain(`phong/${n}.svg`); expect(rule).toContain(`phong/van-${n}.svg`);
+    expect(rule).toContain(`phong/${n}.svg`); expect(rule).toContain(`phong/van-${n}.svg`); expect(rule).toContain(`phong/${n}-den.svg`);
     const pattern = readFileSync(`src/ui/phong/van-${n}.svg`, 'utf8').match(/#\w{6}/)![0];
     expect(ratio(color('--head', '--sun'), color('--head-ink', '--ink')), `đầu trang ${n}`).toBeGreaterThan(4.5);
     expect(ratio(pattern, color('--none', '--blue-deep')), `hoa văn ${n}`).toBeGreaterThan(4.5);

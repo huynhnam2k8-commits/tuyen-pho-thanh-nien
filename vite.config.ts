@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwind from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -11,7 +11,9 @@ import { seasonOf } from './src/domain/season.ts';
 
 /** Chạy trước khi trang hiện: chọn phông để đầu trang không chớp từ vàng sang màu ngày lễ (giờ Việt Nam là UTC+7), và giấu nút Đăng nhập trên khung chờ khi máy đã đăng nhập. */
 const early = `try{localStorage["tptn-auth"]&&(document.documentElement.dataset.vao=1)}catch{}document.documentElement.dataset.phong=(${seasonOf})(new Date(Date.now()+252e5).toISOString().slice(0,10),${JSON.stringify(LUNAR)})[0]`;
-const phong: Plugin = { name: 'tptn-phong', transformIndexHtml: { order: 'post', handler: (_, { path }) => (path === '/index.html' ? [{ tag: 'script', children: early, injectTo: 'head' }] : []) } };
+/** Trang người mua không tải phong.css cho nhẹ, chỉ lấy từ đó màu đầu trang và màu nền của từng mùa */
+const hues = () => readFileSync(new URL('./src/ui/phong.css', import.meta.url), 'utf8').match(/^:root\[data-phong="[\w-]+"\] \{.*$/gm)!.map((l) => `${l.split(' ')[0]}{${l.match(/--(sky|head|head-ink): [^;]+;/g)?.join('') ?? ''}}`).join('');
+const phong: Plugin = { name: 'tptn-phong', transformIndexHtml: { order: 'post', handler: (_, { path }) => [{ tag: 'script', children: early, injectTo: 'head' as const }, ...(path === '/index.html' ? [] : [{ tag: 'style', children: hues(), injectTo: 'head' as const }])] } };
 
 /** GitHub Pages không đặt được tiêu đề HTTP nên chính sách nội dung nằm trong trang, chỉ ở bản phát hành. */
 const csp = (supabase: string, key: string, demo: boolean): Plugin => ({

@@ -17,7 +17,7 @@ export interface PublicSession { id: string; date: string; part: Part; starts_at
 export interface PublicToday {
   server_now: string; test: boolean; contact: Contact; carts: CartPlace[]; flipped: boolean; hours: Record<Part, [string, string]>; now: PublicSession | null; next: PublicSession | null;
   week: { week_no: number; starts_on: string; sessions: PublicSession[]; changes: { at: string; kind: string; to: string | null }[] } | null;
-  registration: { week_no: number; open_at: string; close_at: string } | null;
+  registration: { week_no: number; open_at: string; close_at: string; fee?: number } | null;
 }
 export type DocKind = 'noi_quy' | 'quy_trinh_dang_ky' | 'quy_trinh_gian_hang' | 'quyen_rieng_tu';
 export interface DocVersion { id: string; version: number; status: 'draft' | 'signed' | 'retired'; doc_no: string | null; signed_on: string | null }

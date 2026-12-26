@@ -1,4 +1,5 @@
 import { hmDay } from '../domain/time';
+import { askBql } from './lien-he';
 
 export class AppError extends Error {
   constructor(public code: string, public detail: Record<string, any> = {}) { super(code); }
@@ -11,8 +12,8 @@ const TEXT: Record<string, (d: any) => string> = {
   CLOSED: (d) => `Đăng ký tuần ${d.week_no} đã đóng lúc ${hmDay(d.at)}.`,
   NO_ACCOUNT: () => 'BQL chưa khai tài khoản nhận lệ phí nên chưa mở đăng ký được.',
   SESSION_LOCKED: (d) => `Buổi này không bán: ${d.reason}.`,
-  UNIT_BANNED: (d) => `Đơn vị đang tạm ngưng đăng ký ${d.to_week_no ? `tới hết tuần ${d.to_week_no}` : 'không thời hạn'}. Lý do: ${d.reason}. Cần trao đổi thêm, nhắn BQL.`,
-  UNIT_LOCKED: (d) => `Tài khoản đang bị khóa. Lý do: ${d.reason || 'liên hệ BQL'}.`,
+  UNIT_BANNED: (d) => `Đơn vị đang tạm ngưng đăng ký ${d.to_week_no ? `tới hết tuần ${d.to_week_no}` : 'không thời hạn'}. Lý do: ${d.reason}. Cần trao đổi thêm, bạn bấm Nhắn BQL ở mục Đơn của tôi, Yêu cầu.`,
+  UNIT_LOCKED: (d) => `Tài khoản đang bị khóa. ${d.reason ? `Lý do: ${d.reason}. ` : ''}Cần hỏi thêm, ${askBql()}.`,
   RULES_NOT_ACCEPTED: () => 'Đơn vị đọc và tick đồng ý Nội quy bản mới trước khi gửi nhé.',
   CART_UNAVAILABLE: (d) => `Xe số ${d.cart} đang sửa, bạn chọn xe khác nhé.`,
   LIMIT_SESSION: (d) => `Mỗi đơn vị tối đa ${d.n} xe trong một buổi.`,
@@ -41,7 +42,7 @@ const TEXT: Record<string, (d: any) => string> = {
   CART_HAS_BOOKINGS: () => 'Xe đã có đơn vị đăng ký trong khoảng này. Chuyển họ sang chỗ khác trước.',
   WEEK_HAS_ORDERS: () => 'Tuần này đã có đơn vị đăng ký nên chưa đổi được.',
   NOT_CLOSED_YET: () => 'Chưa đóng đăng ký nên chưa công bố được.',
-  COMPLAINT_CLOSED: () => 'Đã hết giờ phản ánh kết quả. Bạn liên hệ trực tiếp BQL nhé.',
+  COMPLAINT_CLOSED: () => 'Đã hết giờ phản ánh kết quả. Có việc gấp, bạn bấm Nhắn BQL ở mục Yêu cầu nhé.',
   REQUEST_OPEN: () => 'Buổi này đang có một yêu cầu chờ BQL trả lời.',
   REASON_REQUIRED: () => 'Ghi lý do giúp nhé.',
   BAD_FIX_UNTIL: (d) => `Hạn bổ sung phải sau bây giờ và không quá ${hmDay(d.max)}.`,
@@ -65,11 +66,11 @@ const TEXT: Record<string, (d: any) => string> = {
   BAD_CODE: () => 'Tên viết tắt dài 2 đến 9 ký tự, chỉ chữ A đến Z và số.',
   CODE_TAKEN: () => 'Tên viết tắt này đã có đơn vị dùng.',
   CODE_LOCKED: () => 'Đơn vị đã có tài khoản, đổi tên viết tắt bằng nút riêng.',
-  NAME_TAKEN: () => 'Đơn vị này đã có trong danh sách. Quên mật khẩu thì nhắn BQL cấp lại.',
+  NAME_TAKEN: () => `Đơn vị này đã có trong danh sách. Quên mật khẩu thì ${askBql()} để được cấp lại.`,
   BAD_CONTACT: () => 'Kiểm tra lại tên đơn vị, người phụ trách và số điện thoại.',
   BAD_EMAIL: () => 'Kiểm tra lại tên và địa chỉ email.',
   EMAIL_TAKEN: () => 'Email này đã có tài khoản.',
-  LINK_DEAD: () => 'Liên kết đã dùng hoặc hết hạn 48 giờ. Nhắn BQL cấp liên kết mới.',
+  LINK_DEAD: () => 'Liên kết đã dùng hoặc hết hạn 48 giờ.',
   BAD_PASSWORD: (d) => ({ SHORT: 'Mật khẩu cần từ 10 ký tự.', LONG: 'Mật khẩu dài quá 72 ký tự.', NAME: 'Mật khẩu không được chứa tên đơn vị.', COMMON: 'Mật khẩu này quá dễ đoán, bạn chọn câu khác.' })[d.why as string] ?? 'Mật khẩu chưa đạt.',
   BAD_LOGIN: () => 'Tên đăng nhập hoặc mật khẩu chưa đúng.',
   BAD_CODE6: () => 'Mã 6 số chưa đúng hoặc đã hết hạn.',
@@ -86,12 +87,12 @@ const TEXT: Record<string, (d: any) => string> = {
   ORDER_NOT_FOUND: () => 'Không tìm thấy đơn này.',
   NETWORK: () => 'Mất kết nối, chưa lưu được. Web giữ nguyên phần bạn đang gõ.',
   BUSY: () => 'Đang đông, bạn thử lại sau vài giây nhé.',
-  PAUSED: () => 'Web đang tạm nghỉ, liên hệ BQL.',
+  PAUSED: () => `Web đang tạm nghỉ. Việc gấp thì ${askBql()}.`,
 };
 /** Câu tiếng Việt cho người dùng. Lỗi lạ thì kèm mã 4 ký tự để BQL tra. */
 export function errorText(e: unknown): string {
   if (e instanceof AppError && TEXT[e.code]) return TEXT[e.code](e.detail);
   const raw = e instanceof Error ? e.message : String(e);
   let h = 0; for (const c of raw) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `Có trục trặc, chưa lưu được. Thử lại, nếu vẫn lỗi nhắn BQL kèm mã ${h.toString(36).toUpperCase().padStart(4, '0').slice(-4)}.`;
+  return `Có trục trặc, chưa lưu được. Thử lại, nếu vẫn lỗi thì ${askBql()}, kèm mã ${h.toString(36).toUpperCase().padStart(4, '0').slice(-4)}.`;
 }

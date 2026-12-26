@@ -101,18 +101,20 @@ Web tự đổi màu đầu trang, tranh dưới mái hiên và hoa văn nền t
 
 Đổi ngày hay lời chúc ở `src/domain/season.ts`, đổi màu ở `src/ui/phong.css`, đổi tranh trong `src/ui/phong`. Tranh vẽ riêng cho web này, khổ 1200x280, hai mép nối liền nhau. Ngày âm lịch tính sẵn tới năm 2036 trong `src/domain/holiday.ts`; sau năm đó phải thêm dòng mới, không thì Tết và Trung thu không có phông.
 
-Phông chỉ để trang trí, không khóa buổi và không dời giờ đăng ký. Bảng giá in, mã dán xe và trang phiếu người mua luôn giữ màu cũ.
+Phông chỉ để trang trí, không khóa buổi và không dời giờ đăng ký. Bảng giá in và mã dán xe luôn giữ màu cũ. Trang phiếu người mua lấy màu đầu trang theo phông ngày đó, không có tranh.
 
 ## Chuyển động
 
 Chuyển động của web đi từ hai thứ: gió thổi qua phố và chiếc xe lăn bánh. Tài liệu gốc (mục 14.5) chỉ cho một khoảnh khắc có diễn; ngày 26/12/2026 người giao việc đổi ý, muốn web sinh động hơn.
 
-- Mở trang chính, trang đăng nhập, trang chủ của đơn vị hay mục Hôm nay của BQL thì có một cơn gió 5 giây: mái hiên rung, đồ treo trong tranh đung đưa, cánh mai, tuyết hay pháo hoa bay theo phông ngày đó. Chạm vào tranh thì gió thổi lại. Muốn thổi lâu hơn 5 giây thì phải thêm nút dừng, vì hình tự chạy mãi làm khó người đọc chậm và tốn pin.
+- Mở trang chính, trang đăng nhập, trang chủ của đơn vị hay mục Hôm nay của BQL thì có một cơn gió 5 giây: mái hiên rung, đồ treo trong tranh đung đưa, cánh mai, tuyết hay pháo hoa bay theo phông ngày đó. Chạm vào tranh thì gió thổi lại. Gió hiện ra thành ba nét cọ, lá và tuyết lượn một vòng theo gió. Muốn thổi lâu hơn 5 giây thì phải thêm nút dừng, vì hình tự chạy mãi làm khó người đọc chậm và tốn pin.
+- Tranh sáng tối theo giờ máy chủ: sáng sớm ửng hồng, ban ngày để nguyên, từ 15h30 ngả dần sang nắng chiều, sau 19h là đêm, có trăng, đèn lồng, bếp lửa hay hoa đăng tùy phông. Trang để yên cũng tự đổi. Phông Năm mới và Trung thu vốn vẽ ban đêm nên lúc nào cũng lên đèn. Bảng giờ và màu nằm trong `lightOf` ở `src/domain/season.ts`.
+- Ở trang đăng nhập và các màn trống, chiếc xe tự vẽ từng nét viền, loang màu từ xanh sang đỏ, rồi lăn bánh, tất cả trong chưa tới 2 giây.
 - Xe từ giữa đường tấp vào chỗ trên sơ đồ, nhún khi được chọn, rồi lăn theo người đăng ký qua 9 bước. Gửi đơn xong thì xe lăn vào chỗ và chuyển xanh dưới 900ms, bấm là bỏ qua.
 - Màn mới trượt theo hướng tới hay lùi trong 260ms, bấm được ngay trong lúc trượt. Vuốt lùi của điện thoại đã có hình trượt riêng nên web đứng yên. Tấm kéo lên đóng thì trượt xuống. Đồng hồ chỉ lăn chữ số vừa đổi. Nút đang chờ máy chủ có vạch đường chạy dưới đáy.
 - Máy bật "Giảm chuyển động" thì mọi thứ chỉ còn mờ dần.
 
-Quy tắc dùng chung nằm trong `src/ui/theme.css`, phần tranh trong `src/ui/phong.css`, chỗ đứng của hạt bay trong `src/ui/Scene.tsx`. Chỉ động `transform` và `opacity`, không dùng thư viện hoạt hình. Mỗi phông có tranh nền và các lớp động cùng khung 1200x280, tên tệp thêm đuôi `-treo`, `-moc`, `-troi`, `-lua`, `-sang`, `-no`. Thay tranh nền thì xem lại các lớp cho khớp chỗ.
+Quy tắc dùng chung nằm trong `src/ui/theme.css`, phần tranh trong `src/ui/phong.css`, chỗ đứng của hạt bay trong `src/ui/Scene.tsx`. Chủ yếu động `transform` và `opacity`; nét gió và nét vẽ xe động `stroke-dashoffset`. Không dùng thư viện hoạt hình, cũng đừng dùng `mix-blend-mode` cho lớp phủ: nhân WebKit của iPhone có lúc bỏ qua, lớp phủ sẽ che mất tranh. Mỗi phông có tranh nền và các lớp động cùng khung 1200x280, tên tệp thêm đuôi `-treo`, `-moc`, `-troi`, `-lua`, `-sang`, `-no`, và `-den` cho đèn đêm. Thay tranh nền thì xem lại các lớp cho khớp chỗ.
 
 ## Dành cho người sửa mã
 

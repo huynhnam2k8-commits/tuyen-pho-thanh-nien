@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { afterLogin, showError } from '../../app/query';
+import { afterLogin, AskBql, showError } from '../../app/query';
 import { AppError, errorText } from '../../data/errors';
 import { account, backend, loginEmail } from '../../data/repository';
 import { Button, Card, Failed, Input, Screen, Skeleton, toast } from '../../ui/kit';
@@ -23,7 +23,7 @@ export function Component() {
   };
   return (
     <Screen title="Kích hoạt tài khoản" back="/dang-nhap">
-      <div className="mx-auto max-w-md">{q.error ? <Failed message={errorText(q.error)} /> : !q.data ? <Skeleton rows={2} /> : (
+      <div className="mx-auto max-w-md">{q.error ? <div className="space-y-3"><Failed message={errorText(q.error)} /><AskBql why="Nhắn BQL để nhận liên kết mới." /></div> : !q.data ? <Skeleton rows={2} /> : (
         <Card><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <div><p className="text-lg font-semibold">{q.data.name}</p><p>Tên đăng nhập: <b className="font-extrabold">{q.data.login}</b></p></div>
           <input type="text" name="username" autoComplete="username" value={q.data.login} readOnly hidden />

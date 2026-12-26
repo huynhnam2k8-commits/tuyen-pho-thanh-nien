@@ -1,7 +1,7 @@
 import { Printer, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Load, useMe, useRpc } from '../../app/query';
+import { AskBql, Load, useMe, useRpc } from '../../app/query';
 import type { Doc, DocKind } from '../../data/types';
 import { dm } from '../../domain/time';
 import { Button, Card, Chip, Empty, Input, Note, Screen, Select } from '../../ui/kit';
@@ -46,6 +46,6 @@ export const Privacy = () => (
       <Card className="space-y-3"><h2 className="text-lg font-semibold">Web lưu gì, ai xem, bao lâu</h2>
         <p><b>Sinh viên mua hàng:</b> họ tên, MSSV, lớp hoặc khóa. Dùng để tổng hợp điểm rèn luyện, không dùng vào việc khác. Người bán thấy tên trong buổi bán và 4 số cuối MSSV, tới hạn báo cáo cuối buổi thì ẩn. Chỉ quản trị xem được danh sách, mỗi lần xem đều có nhật ký. Web xóa sau khi chốt điểm học kỳ 30 ngày, chậm nhất 6 tháng sau buổi bán. Không điền vẫn mua bình thường.</p>
         <p><b>Đơn vị bán:</b> tên người phụ trách, số Zalo, ảnh biên lai, ảnh báo cáo. BQL xem theo vai trò. Ảnh giữ 12 tuần. Web không hỏi số tài khoản của đơn vị hay sinh viên.</p>
-        <p><b>Muốn xem, sửa hoặc xóa</b> thông tin của mình, bạn liên hệ BQL.</p></Card></Document>
+        <div><p><b>Muốn xem, sửa hoặc xóa</b> thông tin của mình:</p><AskBql why="Bạn nhắn BQL." /><p>Người mua cũng bấm được <b>Báo cho BQL</b> ở trang chính, nhớ ghi cách liên hệ lại.</p></div></Card></Document>
   </Screen>
 );
