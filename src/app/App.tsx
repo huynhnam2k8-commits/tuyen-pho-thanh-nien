@@ -49,13 +49,26 @@ const UpdateBar = lazy(() => new Promise((r) => setTimeout(r, 3000)).then(() => 
 const DemoBar = import.meta.env.MODE === 'demo' ? lazy(() => import('./DemoBar')) : null;
 const MfaGate = lazy(() => import('../features/tai-khoan/Mfa').then((m) => ({ default: m.MfaGate })));
 
+let renewing = false;
+/** Lấy bản mới nhất rồi tải lại. Chỉ tải lại thôi thì service worker vẫn mở đúng bản cũ nằm trong máy */
+export async function renew() {
+  renewing = true;
+  try {
+    const sw = await navigator.serviceWorker?.getRegistration(BASE);
+    // Gọi được máy chủ rồi mới bỏ bản nằm trong máy, để lúc mất mạng vẫn mở được web
+    if (sw?.scope.endsWith(BASE) && (await fetch(`${BASE}sw.js`, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) })).ok) await sw.unregister();
+  } catch { /* mất mạng: tải lại như thường */ }
+  location.reload();
+}
+
 class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
   state = { bad: false };
   static getDerivedStateFromError() { return { bad: true }; }
   componentDidCatch(e: unknown) { console.error(e); }
   render() {
     if (!this.state.bad) return this.props.children;
-    return <div className="p-4"><Empty title={navigator.onLine ? 'Trang này vừa gặp trục trặc' : 'Đang mất mạng nên chưa mở được trang này'} action={<Button onClick={() => location.reload()}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi, bạn chụp màn hình gửi BQL.</Empty></div>;
+    if (renewing) return <Wait />;
+    return <div className="p-4"><Empty title={navigator.onLine ? 'Trang này vừa gặp trục trặc' : 'Đang mất mạng nên chưa mở được trang này'} action={<Button onClick={() => { void renew(); this.forceUpdate(); }}>Tải lại</Button>}>Phần bạn đã gửi vẫn còn. Nếu vẫn lỗi, bạn chụp màn hình gửi BQL.</Empty></div>;
   }
 }
 const screens = <Guard><Routes>{routes}</Routes></Guard>;

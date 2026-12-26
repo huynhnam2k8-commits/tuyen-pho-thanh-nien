@@ -1,15 +1,15 @@
 import './ui/theme.css';
 import './ui/phong.css';
 import { createRoot } from 'react-dom/client';
-import { App } from './app/App';
+import { App, renew } from './app/App';
 import { DEMO } from './data/repository';
 
-// Vừa phát hành bản mới thì tệp mã cũ không còn trên máy chủ: tải lại một lần để lấy bản mới
+// Tệp mã của bản đang chạy không còn trên máy chủ (web đã đổi bản): tự lấy bản mới, mỗi phút một lần thôi
 addEventListener('vite:preloadError', (e) => {
   try {
     if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem('tptn-tai-lai')) < 60_000) return;
     sessionStorage.setItem('tptn-tai-lai', String(Date.now()));
-    e.preventDefault(); location.reload();
+    e.preventDefault(); void renew();
   } catch { /* máy chặn bộ nhớ thì trang báo lỗi có sẵn nút Tải lại */ }
 });
 

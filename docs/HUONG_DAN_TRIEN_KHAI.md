@@ -127,12 +127,15 @@ Thử tải 200 đơn vị: chạy `tests/load/don-vi-tai.sql`, rồi theo dòng
 
 Sửa mã, đẩy lên `main`, web tự đăng. Người đang dùng thấy dòng "Có bản cập nhật, bấm để tải lại". Đừng đăng bản mới vào chiều thứ Sáu, GitHub có thể giữ bản cũ vài phút.
 
+Máy đã từng mở web giữ sẵn một bản trong máy nên lần mở kế tiếp vẫn chạy bản cũ cho tới khi bấm dòng đó, hoặc tắt hẳn web rồi mở lại. Vì vậy `deploy.yml` giữ tệp mã của các bản trước thêm 30 ngày. Máy nào vẫn thiếu tệp thì web tự lấy bản mới.
+
 Có thêm tệp trong `supabase/migrations` thì chạy tệp mới đó ở `tptn-thu` trước, ổn rồi mới chạy ở `tptn`, sau đó mới đẩy mã. Tải bản sao lưu tuần trước khi chạy.
 
 ## 10. Gặp trục trặc
 
 | Thấy gì | Vì sao, làm gì |
 |---|---|
+| "Trang này vừa gặp trục trặc" | Bấm *Tải lại*, web lấy bản mới nhất. Bấm không hết thì máy đang chạy bản cũ hơn sáng 26/12/2026, nút này chưa làm được việc đó: tắt hẳn web rồi mở lại |
 | "Web chưa nối máy chủ" | Thiếu hai biến ở mục 6 bước 3. Thêm rồi vào *Actions*, *Re-run all jobs* |
 | Mở được web nhưng "Web đang tạm nghỉ" | Dự án Supabase bị tạm dừng sau 7 ngày ít dùng. Vào supabase.com bấm *Restore project*, chờ vài phút |
 | Mở tài khoản, kích hoạt đều báo lỗi | Hàm `unit-account` chưa tắt *Verify JWT*. Hoặc web không nằm ở địa chỉ GitHub ban đầu mà hàm chưa có secret `SITE_URL` (xem `BAN_GIAO.md`, phần dời web) |

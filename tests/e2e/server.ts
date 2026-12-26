@@ -79,7 +79,7 @@ const admin = (claims: any): Admin => {
 
 /* ---------- API ---------- */
 const signed = new Map<string, { bucket: string; path: string; until: number }>();
-const faults = { down: false, slow: 0 };   // bài thử bật để giả mất mạng, quá tải
+const faults = { down: false, slow: 0, moi: false };   // bài thử bật để giả quá tải, mạng chậm, vừa đăng bản mới
 const api = createServer(async (q, r) => {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS' };
   const send = (status: number, body?: unknown, type = 'application/json') => { const raw = body instanceof Buffer; r.writeHead(status, { ...cors, 'content-type': type, ...(body !== undefined && !raw && { 'content-encoding': 'gzip' }) }); r.end(body === undefined ? undefined : raw ? body : gzipSync(JSON.stringify(body))); };
@@ -92,7 +92,7 @@ const api = createServer(async (q, r) => {
     try {
       const { reset, clock, query, args, ...f } = body();
       Object.assign(faults, f);
-      if (reset) { await ear.end(); await db.close(); db = await open(reset === 'trong'); ear = await listen(); refresh.clear(); }
+      if (reset) { faults.moi = false; await ear.end(); await db.close(); db = await open(reset === 'trong'); ear = await listen(); refresh.clear(); }
       if (clock) { await sql('select private.set_clock($1)', [clock]); await sql('select private.tick()'); }
       return send(200, query ? await sql(query, args ?? []) : faults);
     } catch (e) { return send(500, String(e)); }
@@ -191,10 +191,12 @@ setInterval(() => void sql('select private.tick()').catch(() => {}), 5000);   //
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
 const dist = new URL('../../dist/', import.meta.url).pathname;
 const web = createServer((q: IncomingMessage, r: ServerResponse) => {
-  const p = decodeURIComponent(q.url!.split('?')[0]);
+  let p = decodeURIComponent(q.url!.split('?')[0]);
+  // Vừa đăng bản mới: tệp mã nào cũng đổi tên, tên cũ không còn
+  if (faults.moi && /\/assets\/.+\.js$/.test(p)) p = p.endsWith('.moi.js') ? p.replace('.moi.js', '.js') : p + '.mat';
   const file = p.startsWith(site.base) ? dist + p.slice(site.base.length) : '';
   // GitHub Pages nén gzip cho tệp chữ
-  const out = (status: number, f: string) => { const zip = /html|js|css|json|svg|webmanifest/.test(extname(f)); r.writeHead(status, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'cache-control': 'max-age=600', ...(zip && { 'content-encoding': 'gzip' }) }); r.end(zip ? gzipSync(readFileSync(f)) : readFileSync(f)); };
+  const out = (status: number, f: string) => { const zip = /html|js|css|json|svg|webmanifest/.test(extname(f)); r.writeHead(status, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'cache-control': 'max-age=600', ...(zip && { 'content-encoding': 'gzip' }) }); const b = faults.moi && /\.(html|js)$/.test(f) ? readFileSync(f, 'utf8').replace(/([\w.-]+-[\w-]{8})\.js/g, '$1.moi.js').replaceAll('revision:"', 'revision:"moi') : readFileSync(f); r.end(zip ? gzipSync(b) : b); };
   if (!file || p.includes('..')) { r.writeHead(404); return r.end(); }
   if (existsSync(file) && statSync(file).isDirectory()) { if (!p.endsWith('/')) { r.writeHead(301, { location: p + '/' }); return r.end(); } if (existsSync(file + 'index.html')) return out(200, file + 'index.html'); }
   else if (existsSync(file)) return out(200, file);

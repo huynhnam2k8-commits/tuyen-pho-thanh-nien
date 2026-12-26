@@ -1,6 +1,6 @@
-// Rớt mạng giữa chừng, máy chủ nghỉ, đăng xuất từ xa: không mất phần đã làm, không trắng trang.
+// Rớt mạng giữa chừng, máy chủ nghỉ, đăng xuất từ xa, web đổi bản: không mất phần đã làm, không trắng trang.
 import { expect, test } from '@playwright/test';
-import { clean, clock, device, login, photo, reset, sql } from './tro-giup.ts';
+import { clean, clock, device, login, photo, reset, sql, thu } from './tro-giup.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await reset(); await clock('2026-12-25T13:20'); });
@@ -99,4 +99,31 @@ test('Dự án máy chủ tạm dừng: khách và đơn vị thấy "Web đang 
   await u.getByRole('button', { name: 'Thử lại' }).click();
   await expect(u.getByText('D014').first()).toBeVisible();
   await u.context().close();
+});
+
+test('Web đổi bản: máy còn chạy bản cũ mà thiếu tệp mã thì tự lấy bản mới, nút Tải lại cũng lấy được bản mới', async ({ browser, page }) => {
+  const p = await device(browser, page), home = p.getByRole('navigation', { name: 'Mục chính' }).getByRole('link', { name: 'Sơ đồ' }).filter({ visible: true });
+  const code = () => p.evaluate(() => document.querySelector<HTMLScriptElement>('script[type="module"]')!.src);
+  /** Lần vào trước đã lâu: trình duyệt hết giữ tệp mã, chỉ còn khung nằm trong service worker */
+  const later = async (moi: boolean) => {
+    await p.waitForFunction(() => navigator.serviceWorker.ready.then((r) => r.active?.state === 'activated'));
+    await thu({ moi });
+    await (await p.context().newCDPSession(p)).send('Network.clearBrowserCache');
+  };
+  await login(p, 'sodo@mau.vn');
+  await expect(home).toBeVisible();
+  await later(true);
+  await p.reload();
+  await expect(home).toBeVisible();
+  expect(await code()).toMatch(/\.moi\.js$/);
+  await expect(p.getByText('Trang này vừa gặp trục trặc')).toHaveCount(0);
+
+  await later(false);
+  await p.evaluate(() => sessionStorage.setItem('tptn-tai-lai', String(Date.now())));   // vừa tự tải lại xong thì không tự làm nữa
+  await p.reload();
+  await expect(p.getByText('Trang này vừa gặp trục trặc')).toBeVisible();
+  await p.getByRole('button', { name: 'Tải lại' }).click();
+  await expect(home).toBeVisible();
+  expect(await code()).not.toMatch(/\.moi\.js$/);
+  await p.context().close();
 });

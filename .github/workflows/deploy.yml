@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read # lấy lại tệp của hai lần đăng trước
       contents: read
       pages: write
       id-token: write
@@ -60,9 +61,24 @@ jobs:
         env: # để trống thì lấy supabaseUrl và supabaseKey trong site.json
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      # Máy đang mở bản cũ còn gọi tới tệp mã của bản đó, nên chép thêm từ hai lần đăng gần nhất, quá 30 ngày mới bỏ.
+      # Chỉ lấy lượt chạy do đẩy mã lên kho này (--event push), không bao giờ lấy của pull request.
+      - name: Giữ tệp mã của các bản trước
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for id in $(gh run list --workflow deploy.yml --branch main --event push --status success --limit 2 --json databaseId --jq '.[].databaseId'); do
+            gh run download "$id" --name github-pages --dir "$RUNNER_TEMP/$id" || continue
+            tar -xf "$RUNNER_TEMP/$id/artifact.tar" -C dist --skip-old-files --wildcards './assets/*'
+          done
+          find dist/assets -type f -mtime +30 -delete
+          ls dist/assets
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
+          retention-days: 90 # lần đăng sau còn lấy lại được
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
